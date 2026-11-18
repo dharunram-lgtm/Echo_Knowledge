@@ -32,38 +32,51 @@ const http = require('http');
       return res.end(JSON.stringify({ error: 'Invalid Host' }));
     }
 
-    // Origin check
-    if (!origin.startsWith('chrome-extension://')) {
-      res.writeHead(403, { 'Content-Type': 'application/json' });
-      return res.end(JSON.stringify({ error: 'Missing or invalid Origin' }));
-    }
+    const isHealthGet = req.method === 'GET' && (req.url === '/api/v1/health' || req.url === '/health');
 
-    const extId = origin.replace('chrome-extension://', '').replace('/', '');
+    // Origin check
+    let extId = null;
+    if (origin) {
+      if (!origin.startsWith('chrome-extension://')) {
+        res.writeHead(403, { 'Content-Type': 'application/json' });
+        return res.end(JSON.stringify({ error: 'Missing or invalid Origin' }));
+      }
+      extId = origin.replace('chrome-extension://', '').replace('/', '');
+    } else if (!isHealthGet) {
+      res.writeHead(403, { 'Content-Type': 'application/json' });
+      return res.end(JSON.stringify({ error: 'Missing Origin header: Only authorized extensions permitted' }));
+    }
 
     // Bearer token validation
     const token = auth.startsWith('Bearer ') ? auth.slice('Bearer '.length).trim() : '';
     if (!token || token !== serverConfig.token) {
-      res.writeHead(401, {
-        'Content-Type': 'application/json',
-        'Access-Control-Allow-Origin': origin
-      });
-      return res.end(JSON.stringify({ status: 'unauthorized', error: 'Invalid or missing pairing token' }));
+      const respHeaders = { 'Content-Type': 'application/json' };
+      if (origin) respHeaders['Access-Control-Allow-Origin'] = origin;
+      res.writeHead(401, respHeaders);
+      return res.end(JSON.stringify({ status: 'unauthorized', authenticated: false, error: 'Invalid or missing pairing token' }));
     }
 
     // Extension authorization validation
-    if (!serverConfig.authorizedExtensions.has(extId)) {
-      res.writeHead(403, {
-        'Content-Type': 'application/json',
-        'Access-Control-Allow-Origin': origin
-      });
-      return res.end(JSON.stringify({ error: 'Extension not authorized. Please pair your extension in ECHO Settings.' }));
+    if (extId) {
+      if (!serverConfig.authorizedExtensions.has(extId)) {
+        res.writeHead(403, {
+          'Content-Type': 'application/json',
+          'Access-Control-Allow-Origin': origin
+        });
+        return res.end(JSON.stringify({ error: 'Extension not authorized. Please pair your extension in ECHO Settings.' }));
+      }
+    } else {
+      // Origin omitted on GET /api/v1/health: verify at least one authorized extension exists
+      if (serverConfig.authorizedExtensions.size === 0) {
+        res.writeHead(403, { 'Content-Type': 'application/json' });
+        return res.end(JSON.stringify({ error: 'No extensions authorized in ECHO Settings' }));
+      }
     }
 
     // 200 OK
-    res.writeHead(200, {
-      'Content-Type': 'application/json',
-      'Access-Control-Allow-Origin': origin
-    });
+    const okHeaders = { 'Content-Type': 'application/json' };
+    if (origin) okHeaders['Access-Control-Allow-Origin'] = origin;
+    res.writeHead(200, okHeaders);
     res.end(JSON.stringify({
       status: 'online',
       service: 'echo-web-clipper',
@@ -206,7 +219,61 @@ const http = require('http');
     assert.strictEqual(queueReport.processed, 0);
     console.log('✔ Test 12 Passed: Empty queue processed without errors.\n');
 
-    console.log('=== ALL 12 AUTOMATED TESTS PASSED SUCCESSFULLY! ===');
+    // 13. Phase 5.2A: GET /api/v1/health without Origin + valid token -> 200 OK
+    console.log('--- Test 13: Phase 5.2A: GET /health without Origin (valid token) ---');
+    // Start fresh server on 23119
+    const testServer = http.createServer(server.listeners('request')[0]);
+    await new Promise(r => testServer.listen(23119, '127.0.0.1', r));
+    serverConfig.token = VALID_TOKEN;
+    serverConfig.authorizedExtensions = new Set([BRAVE_EXT_ID]);
+
+    const res13 = await fetch('http://127.0.0.1:23119/api/v1/health', {
+      headers: { 'Authorization': `Bearer ${VALID_TOKEN}` }
+    });
+    assert.strictEqual(res13.status, 200);
+    const body13 = await res13.json();
+    assert.strictEqual(body13.authenticated, true);
+    assert.strictEqual(body13.status, 'online');
+    assert.strictEqual(body13.token, undefined, 'Health response must never leak token');
+    console.log('✔ Test 13 Passed: Origin-less GET /health succeeds with valid token.\n');
+
+    // 14. Phase 5.2A: GET /api/v1/health without Origin + invalid token -> 401 Unauthorized
+    console.log('--- Test 14: Phase 5.2A: GET /health without Origin (invalid token) ---');
+    const res14 = await fetch('http://127.0.0.1:23119/api/v1/health', {
+      headers: { 'Authorization': 'Bearer invalid-token-xyz' }
+    });
+    assert.strictEqual(res14.status, 401);
+    console.log('✔ Test 14 Passed: Origin-less GET /health rejected on invalid token.\n');
+
+    // 15. Phase 5.2A: POST /api/v1/clip without Origin -> 403 Forbidden
+    console.log('--- Test 15: Phase 5.2A: POST /clip without Origin strictly rejected ---');
+    const res15 = await fetch('http://127.0.0.1:23119/api/v1/clip', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${VALID_TOKEN}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ url: 'https://example.com', title: 'Test' })
+    });
+    assert.strictEqual(res15.status, 403);
+    console.log('✔ Test 15 Passed: POST /clip without Origin strictly rejected with HTTP 403.\n');
+
+    // 16. Phase 5.2A: POST /api/v1/clip with invalid/web origin -> 403 Forbidden
+    console.log('--- Test 16: Phase 5.2A: POST /clip with web origin strictly rejected ---');
+    const res16 = await fetch('http://127.0.0.1:23119/api/v1/clip', {
+      method: 'POST',
+      headers: {
+        'Origin': 'https://evil-attacker.com',
+        'Authorization': `Bearer ${VALID_TOKEN}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ url: 'https://example.com', title: 'Test' })
+    });
+    assert.strictEqual(res16.status, 403);
+    testServer.close();
+    console.log('✔ Test 16 Passed: POST /clip with web origin strictly rejected with HTTP 403.\n');
+
+    console.log('=== ALL 16 AUTOMATED TESTS PASSED SUCCESSFULLY! ===');
   } finally {
     try { server.close(); } catch (_) {}
   }

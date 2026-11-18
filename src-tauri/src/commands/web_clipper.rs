@@ -561,52 +561,66 @@ fn handle_client_connection(
     }
 
     // 3. Origin header validation
-    // REJECT: missing Origin, "null" Origin, and all HTTP/HTTPS web origins
-    let origin_header = match headers.get("origin") {
-        Some(o) => o.trim(),
-        None => {
-            let _ = write_response(
-                &mut stream,
-                403,
-                "Forbidden",
-                "text/plain",
-                b"Missing Origin header: Only authorized extensions permitted",
-            );
-            return;
+    // Chromium Manifest V3 service workers send Origin on POST and preflight OPTIONS,
+    // but standard fetch() may omit the Origin header on simple GET requests (e.g. GET /api/v1/health).
+    // Policy:
+    // - For all requests where Origin is present: strictly enforce Chromium extension Origin format
+    //   `chrome-extension://[a-p]{32}`. REJECT null, web origins (http://, https://), or malformed formats.
+    // - For state-changing requests (POST, etc.) and preflight (OPTIONS): Origin header is MANDATORY.
+    // - For read-only GET /api/v1/health: if Origin is omitted, permit loopback evaluation provided that
+    //   the request is authenticated with the valid Bearer token and Host header is strictly validated.
+    let is_health_get = method == "GET" && (path == "/api/v1/health" || path == "/health");
+
+    let maybe_origin = headers.get("origin").map(|o| o.trim());
+    let (origin_header, ext_id) = match maybe_origin {
+        Some(o) => {
+            if o.is_empty()
+                || o == "null"
+                || o.starts_with("http://")
+                || o.starts_with("https://")
+            {
+                let _ = write_response(
+                    &mut stream,
+                    403,
+                    "Forbidden",
+                    "text/plain",
+                    b"Web origins and null origins are strictly forbidden",
+                );
+                return;
+            }
+            let id = match parse_and_validate_extension_id(o) {
+                Some(id) => id,
+                None => {
+                    let _ = write_response(
+                        &mut stream,
+                        403,
+                        "Forbidden",
+                        "text/plain",
+                        b"Invalid Chromium extension Origin format",
+                    );
+                    return;
+                }
+            };
+            (Some(o), Some(id))
         }
-    };
-
-    if origin_header.is_empty()
-        || origin_header == "null"
-        || origin_header.starts_with("http://")
-        || origin_header.starts_with("https://")
-    {
-        let _ = write_response(
-            &mut stream,
-            403,
-            "Forbidden",
-            "text/plain",
-            b"Web origins and null origins are strictly forbidden",
-        );
-        return;
-    }
-
-    let ext_id = match parse_and_validate_extension_id(origin_header) {
-        Some(id) => id,
         None => {
-            let _ = write_response(
-                &mut stream,
-                403,
-                "Forbidden",
-                "text/plain",
-                b"Invalid Chromium extension Origin format",
-            );
-            return;
+            if !is_health_get {
+                let _ = write_response(
+                    &mut stream,
+                    403,
+                    "Forbidden",
+                    "text/plain",
+                    b"Missing Origin header: Only authorized extensions permitted",
+                );
+                return;
+            }
+            (None, None)
         }
     };
 
     // CORS preflight OPTIONS
     if method == "OPTIONS" {
+        let allow_origin = origin_header.unwrap_or_default();
         let cors_headers = format!(
             "HTTP/1.1 204 No Content\r\n\
              Access-Control-Allow-Origin: {}\r\n\
@@ -614,7 +628,7 @@ fn handle_client_connection(
              Access-Control-Allow-Headers: Authorization, Content-Type, X-Idempotency-Key, X-ECHO-Client-Version\r\n\
              Access-Control-Max-Age: 86400\r\n\
              Content-Length: 0\r\n\r\n",
-            origin_header
+            allow_origin
         );
         let _ = stream.write_all(cors_headers.as_bytes());
         return;
@@ -625,46 +639,47 @@ fn handle_client_connection(
         let storage = match app.try_state::<AppStorage>() {
             Some(s) => s,
             None => {
-                let _ = write_cors_response(
-                    &mut stream,
-                    500,
-                    "Internal Server Error",
-                    "application/json",
-                    b"{\"error\":\"App storage unavailable\"}",
-                    origin_header,
-                );
+                let err_body = b"{\"error\":\"App storage unavailable\"}";
+                if let Some(orig) = origin_header {
+                    let _ = write_cors_response(&mut stream, 500, "Internal Server Error", "application/json", err_body, orig);
+                } else {
+                    let _ = write_response(&mut stream, 500, "Internal Server Error", "application/json", err_body);
+                }
                 return;
             }
         };
         let conn = match storage.conn.lock() {
             Ok(c) => c,
             Err(_) => {
-                let _ = write_cors_response(
-                    &mut stream,
-                    500,
-                    "Internal Server Error",
-                    "application/json",
-                    b"{\"error\":\"Database lock error\"}",
-                    origin_header,
-                );
+                let err_body = b"{\"error\":\"Database lock error\"}";
+                if let Some(orig) = origin_header {
+                    let _ = write_cors_response(&mut stream, 500, "Internal Server Error", "application/json", err_body, orig);
+                } else {
+                    let _ = write_response(&mut stream, 500, "Internal Server Error", "application/json", err_body);
+                }
                 return;
             }
         };
         let tok = match get_or_create_pairing_token(&conn) {
             Ok(t) => t,
             Err(e) => {
-                let _ = write_cors_response(
-                    &mut stream,
-                    500,
-                    "Internal Server Error",
-                    "application/json",
-                    format!("{{\"error\":\"{}\"}}", e).as_bytes(),
-                    origin_header,
-                );
+                let err_msg = format!("{{\"error\":\"{}\"}}", e);
+                if let Some(orig) = origin_header {
+                    let _ = write_cors_response(&mut stream, 500, "Internal Server Error", "application/json", err_msg.as_bytes(), orig);
+                } else {
+                    let _ = write_response(&mut stream, 500, "Internal Server Error", "application/json", err_msg.as_bytes());
+                }
                 return;
             }
         };
-        let auth = is_extension_authorized(&conn, &ext_id);
+        let auth = match ext_id {
+            Some(ref id) => is_extension_authorized(&conn, id),
+            None => {
+                // If Origin was omitted on GET /api/v1/health:
+                // Verify that at least one authorized extension exists in the desktop registry
+                !get_authorized_extensions(&conn).is_empty()
+            }
+        };
         (tok, auth)
     };
 
@@ -678,19 +693,29 @@ fn handle_client_connection(
     let is_authenticated = !token_provided.is_empty()
         && security::constant_time_compare(token_provided, &expected_token);
     if !is_authenticated {
-        let _ = write_cors_response(&mut stream, 401, "Unauthorized", "application/json", b"{\"status\":\"unauthorized\",\"authenticated\":false,\"error\":\"Invalid or missing pairing token\"}", origin_header);
+        let err_body = b"{\"status\":\"unauthorized\",\"authenticated\":false,\"error\":\"Invalid or missing pairing token\"}";
+        if let Some(orig) = origin_header {
+            let _ = write_cors_response(&mut stream, 401, "Unauthorized", "application/json", err_body, orig);
+        } else {
+            let _ = write_response(&mut stream, 401, "Unauthorized", "application/json", err_body);
+        }
         return;
     }
 
     // Extension pairing verification:
     // Requires explicit pairing authorization; rejects unpaired or revoked extension IDs.
     if !is_authorized {
-        let _ = write_cors_response(&mut stream, 403, "Forbidden", "application/json", b"{\"error\":\"Extension not authorized. Please pair your extension in ECHO Settings.\"}", origin_header);
+        let err_body = b"{\"error\":\"Extension not authorized. Please pair your extension in ECHO Settings.\"}";
+        if let Some(orig) = origin_header {
+            let _ = write_cors_response(&mut stream, 403, "Forbidden", "application/json", err_body, orig);
+        } else {
+            let _ = write_response(&mut stream, 403, "Forbidden", "application/json", err_body);
+        }
         return;
     }
 
     // Route: GET /api/v1/health
-    if method == "GET" && (path == "/api/v1/health" || path == "/health") {
+    if is_health_get {
         let health = ClipperHealthResponse {
             status: "online".to_string(),
             service: "echo-web-clipper".to_string(),
@@ -698,16 +723,29 @@ fn handle_client_connection(
             authenticated: true,
         };
         let body = serde_json::to_vec(&health).unwrap_or_default();
-        let _ = write_cors_response(
-            &mut stream,
-            200,
-            "OK",
-            "application/json",
-            &body,
-            origin_header,
-        );
+        if let Some(orig) = origin_header {
+            let _ = write_cors_response(
+                &mut stream,
+                200,
+                "OK",
+                "application/json",
+                &body,
+                orig,
+            );
+        } else {
+            let _ = write_response(
+                &mut stream,
+                200,
+                "OK",
+                "application/json",
+                &body,
+            );
+        }
         return;
     }
+
+    // For all remaining routes (e.g. POST /api/v1/clip), Origin header is guaranteed to be present and validated
+    let origin_str = origin_header.unwrap_or_default();
 
     // Route: POST /api/v1/clip
     if method == "POST" && (path == "/api/v1/clip" || path == "/clip") {
@@ -721,7 +759,7 @@ fn handle_client_connection(
                     status,
                     "application/json",
                     err_body.as_bytes(),
-                    origin_header,
+                    origin_str,
                 );
                 return;
             }
@@ -736,7 +774,7 @@ fn handle_client_connection(
                     "Bad Request",
                     "application/json",
                     format!("{{\"error\":\"Invalid JSON payload: {}\"}}", e).as_bytes(),
-                    origin_header,
+                    origin_str,
                 );
                 return;
             }
@@ -761,7 +799,7 @@ fn handle_client_connection(
                     status_text,
                     "application/json",
                     &resp_body,
-                    origin_header,
+                    origin_str,
                 );
             }
             Err(e) => {
@@ -771,7 +809,7 @@ fn handle_client_connection(
                     "Internal Server Error",
                     "application/json",
                     format!("{{\"error\":\"{}\"}}", e).as_bytes(),
-                    origin_header,
+                    origin_str,
                 );
             }
         }
@@ -785,7 +823,7 @@ fn handle_client_connection(
         "Not Found",
         "application/json",
         b"{\"error\":\"Endpoint not found\"}",
-        origin_header,
+        origin_str,
     );
 }
 

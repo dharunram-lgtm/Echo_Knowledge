@@ -2398,7 +2398,7 @@ fn main() {
     println!("  -> PASS: Multi-browser registry maintains browser labels and timestamps.");
 
     // 80. Phase 4 Connection Test Diagnostics Logic
-    println!("\n[80/80] Testing Phase 4: Loopback Connection Test Logic...");
+    println!("\n[80/81] Testing Phase 4: Loopback Connection Test Logic...");
     // Direct loopback reachability
     let is_local_valid = echo_lib::commands::web_clipper::is_valid_host_for_port("127.0.0.1:23119", 23119);
     assert!(is_local_valid);
@@ -2406,7 +2406,24 @@ fn main() {
     assert!(!is_external_invalid);
     println!("  -> PASS: Loopback connection test and host validation logic verified.");
 
+    // 81. Phase 5.2A: Health Origin Handling Policy Verification
+    println!("\n[81/81] Testing Phase 5.2A: Secure Health Check Origin & Host Verification...");
+    // Verify that loopback Host validation remains strictly protected
+    assert!(echo_lib::commands::web_clipper::is_valid_host_for_port("127.0.0.1:23119", 23119));
+    assert!(!echo_lib::commands::web_clipper::is_valid_host_for_port("attacker.com", 23119));
+    // Verify that arbitrary web origins remain strictly forbidden
+    assert!(!echo_lib::commands::web_clipper::is_valid_extension_origin("https://evil.com"));
+    assert!(!echo_lib::commands::web_clipper::is_valid_extension_origin("http://127.0.0.1:23119"));
+    assert!(!echo_lib::commands::web_clipper::is_valid_extension_origin("null"));
+    // Verify valid Chromium extension Origin parsing
+    let parsed_id = echo_lib::commands::web_clipper::parse_and_validate_extension_id("chrome-extension://ceeecehafdiielifgklginjhfdoacfif");
+    assert_eq!(parsed_id.as_deref(), Some("ceeecehafdiielifgklginjhfdoacfif"));
+    // Verify extension authorization checking logic
+    assert!(echo_lib::commands::web_clipper::is_extension_authorized(&conn3, "ceeecehafdiielifgklginjhfdoacfif"));
+    assert!(!echo_lib::commands::web_clipper::is_extension_authorized(&conn3, "ponmlkjihgfedcbaponmlkjihgfedcba"));
+    println!("  -> PASS: Phase 5.2A secure health-check origin and authorization policy verified.");
+
     println!(
-        "\n=== ALL 80 VERIFICATION CHECKS (55 CORE + 22 PHASE 2/3 + 3 PHASE 4 CHECKS) PASSED SUCCESSFULLY! ==="
+        "\n=== ALL 81 VERIFICATION CHECKS (55 CORE + 22 PHASE 2/3 + 3 PHASE 4 + 1 PHASE 5.2A CHECKS) PASSED SUCCESSFULLY! ==="
     );
 }

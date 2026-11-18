@@ -193,7 +193,7 @@ async function saveQueue(queue) {
 async function checkHealthOnPort(port, token) {
   try {
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 2000);
+    const timeout = setTimeout(() => controller.abort(), 750);
 
     const headers = {};
     if (token) {

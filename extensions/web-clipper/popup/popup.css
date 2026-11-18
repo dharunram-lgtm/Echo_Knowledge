@@ -96,6 +96,22 @@ body {
   background-color: var(--status-online);
 }
 
+.status-connecting .status-dot {
+  background-color: var(--status-warn);
+  animation: pulse-dot 1.5s infinite ease-in-out;
+}
+
+@keyframes pulse-dot {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.4;
+    transform: scale(0.85);
+  }
+}
+
 .status-warn .status-dot {
   background-color: var(--status-warn);
 }

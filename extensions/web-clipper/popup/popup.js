@@ -42,6 +42,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   let currentTab = null;
   let activePayload = null;
+  let currentStatusSeq = 0;
 
   // Initialize view
   await initActiveTab();
@@ -171,10 +172,41 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   async function refreshStatus() {
-    statusIndicator.className = 'status-badge status-offline';
-    statusText.textContent = 'Connecting...';
+    const seq = ++currentStatusSeq;
 
-    const resp = await sendMessageToWorker({ type: 'CHECK_STATUS' });
+    statusIndicator.className = 'status-badge status-connecting';
+    statusText.textContent = 'Connecting...';
+    statusIndicator.title = 'Connecting to ECHO...';
+
+    // First attempt
+    let resp = await sendMessageToWorker({ type: 'CHECK_STATUS' }, 5000);
+
+    // If an overlapping refreshStatus was triggered, discard this stale response
+    if (seq !== currentStatusSeq) {
+      return;
+    }
+
+    // Controlled single retry: only if the failure is transient (offline / worker timeout / worker error)
+    // Never retry on authenticated states or deterministic authorization errors (unpaired, invalid_token, incomplete_config)
+    const isTransientFailure = !resp || !resp.success || resp.status === 'offline';
+    const isDeterministicAuthError = resp && resp.success && (resp.status === 'unpaired' || resp.status === 'invalid_token' || resp.status === 'incomplete_config');
+
+    if (isTransientFailure && !isDeterministicAuthError) {
+      // Brief grace period for background service worker cold-start or port probing
+      await new Promise((r) => setTimeout(r, 250));
+
+      if (seq !== currentStatusSeq) {
+        return;
+      }
+
+      // Retry exactly once
+      resp = await sendMessageToWorker({ type: 'CHECK_STATUS' }, 5000);
+
+      if (seq !== currentStatusSeq) {
+        return;
+      }
+    }
+
     if (!resp || !resp.success) {
       statusIndicator.className = 'status-badge status-offline';
       statusText.textContent = 'Offline';
@@ -377,14 +409,20 @@ document.addEventListener('DOMContentLoaded', async () => {
     feedbackView.classList.add('hidden');
   }
 
-  function sendMessageToWorker(msg) {
-    return new Promise((resolve) => {
-      const timeoutId = setTimeout(() => {
-        resolve({ success: false, error: 'Worker response timed out' });
-      }, 3000);
+    function sendMessageToWorker(msg, timeoutMs = 5000) {
+      return new Promise((resolve) => {
+        let settled = false;
+        const timeoutId = setTimeout(() => {
+        if (!settled) {
+          settled = true;
+          resolve({ success: false, error: 'Worker response timed out' });
+        }
+      }, timeoutMs);
 
       try {
         chrome.runtime.sendMessage(msg, (response) => {
+          if (settled) return;
+          settled = true;
           clearTimeout(timeoutId);
           if (chrome.runtime.lastError) {
             resolve({ success: false, error: chrome.runtime.lastError.message });
@@ -393,6 +431,8 @@ document.addEventListener('DOMContentLoaded', async () => {
           }
         });
       } catch (err) {
+        if (settled) return;
+        settled = true;
         clearTimeout(timeoutId);
         resolve({ success: false, error: err.message });
       }
