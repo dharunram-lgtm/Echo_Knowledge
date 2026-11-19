@@ -28,6 +28,14 @@
   "bundle": {
     "active": true,
     "targets": ["nsis"],
+    "resources": [
+      "../extensions/web-clipper/manifest.json",
+      "../extensions/web-clipper/background/**/*",
+      "../extensions/web-clipper/popup/**/*",
+      "../extensions/web-clipper/content/**/*",
+      "../extensions/web-clipper/lib/**/*",
+      "../extensions/web-clipper/icons/**/*"
+    ],
     "publisher": "ECHO Knowledge",
     "homepage": "https://github.com/dharunram-lgtm/Echo_Knowledge",
     "category": "Productivity",

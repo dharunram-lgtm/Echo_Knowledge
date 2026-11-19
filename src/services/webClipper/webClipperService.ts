@@ -68,4 +68,39 @@ export class WebClipperService {
   static async testConnection(): Promise<ClipperConnectionTestResult> {
     return invoke<ClipperConnectionTestResult>("test_clipper_server_connection");
   }
+
+  /**
+   * Retrieves info about the bundled Web Clipper extension directory.
+   */
+  static async getFolderInfo(): Promise<{ exists: boolean; path: string }> {
+    return invoke<{ exists: boolean; path: string }>("get_web_clipper_folder_info");
+  }
+
+  /**
+   * Opens the Web Clipper extension directory in Windows Explorer.
+   */
+  static async openExtensionFolder(): Promise<string> {
+    return invoke<string>("open_web_clipper_folder");
+  }
+
+  /**
+   * Checks whether Windows autostart is enabled.
+   */
+  static async isAutostartEnabled(): Promise<boolean> {
+    return invoke<boolean>("is_autostart_enabled");
+  }
+
+  /**
+   * Enables Windows autostart on user login.
+   */
+  static async enableAutostart(): Promise<void> {
+    return invoke<void>("enable_autostart");
+  }
+
+  /**
+   * Disables Windows autostart on user login.
+   */
+  static async disableAutostart(): Promise<void> {
+    return invoke<void>("disable_autostart");
+  }
 }

@@ -4,20 +4,32 @@ pub mod database;
 pub mod security;
 
 use database::AppStorage;
-use tauri::Manager;
+use tauri::{
+    Manager,
+    menu::{Menu, MenuItem},
+    tray::TrayIconBuilder,
+};
+use tauri_plugin_autostart::MacosLauncher;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_autostart::init(
+            MacosLauncher::LaunchAgent,
+            Some(vec!["--autostart"]),
+        ))
         .setup(|app| {
             // Automatically initialize local database and document storage directories
             let storage = AppStorage::initialize(app.handle())
                 .map_err(|e| Box::<dyn std::error::Error>::from(e))?;
             // Reconcile and recover any crash artifacts from interrupted web clipper writes
             if let Ok(conn) = storage.conn.lock() {
-                commands::web_clipper::reconcile_and_recover_clipper_files(&conn, &storage.documents_dir);
+                commands::web_clipper::reconcile_and_recover_clipper_files(
+                    &conn,
+                    &storage.documents_dir,
+                );
             }
 
             app.manage(storage);
@@ -32,10 +44,85 @@ pub fn run() {
             // Automatically start Web Clipper loopback server on 127.0.0.1:23119
             commands::web_clipper::start_clipper_server(app.handle().clone());
 
+            // 1. Build System Tray Menu
+            let open_item =
+                MenuItem::with_id(app, "open", "Open ECHO Knowledge", true, None::<&str>)?;
+            let separator = MenuItem::with_id(app, "sep", "-", false, None::<&str>)?;
+            let quit_item =
+                MenuItem::with_id(app, "quit", "Exit ECHO Knowledge", true, None::<&str>)?;
+            let tray_menu = Menu::with_items(app, &[&open_item, &separator, &quit_item])?;
+
+            // 2. Attach System Tray Icon
+            let icon = app
+                .default_window_icon()
+                .cloned()
+                .expect("Default window icon must exist");
+            let _tray = TrayIconBuilder::new()
+                .icon(icon)
+                .tooltip("ECHO Knowledge")
+                .menu(&tray_menu)
+                .show_menu_on_left_click(false)
+                .on_menu_event(|app_handle, event| match event.id.as_ref() {
+                    "open" => {
+                        if let Some(window) = app_handle.get_webview_window("main") {
+                            let _ = window.show();
+                            let _ = window.unminimize();
+                            let _ = window.set_focus();
+                        }
+                    }
+                    "quit" => {
+                        app_handle.exit(0);
+                    }
+                    _ => {}
+                })
+                .on_tray_icon_event(|tray, event| {
+                    if let tauri::tray::TrayIconEvent::Click {
+                        button: tauri::tray::MouseButton::Left,
+                        ..
+                    } = event
+                    {
+                        let app_handle = tray.app_handle();
+                        if let Some(window) = app_handle.get_webview_window("main") {
+                            let _ = window.show();
+                            let _ = window.unminimize();
+                            let _ = window.set_focus();
+                        }
+                    }
+                })
+                .build(app)?;
+
+            // 3. Handle --autostart flag
+            let args: Vec<String> = std::env::args().collect();
+            let is_autostart = args
+                .iter()
+                .any(|arg| arg == "--autostart" || arg == "--minimized");
+
+            if let Some(window) = app.get_webview_window("main") {
+                if is_autostart {
+                    let _ = window.hide();
+                } else {
+                    let _ = window.show();
+                }
+
+                // Prevent closing main window from terminating the application / background server
+                let window_clone = window.clone();
+                window.on_window_event(move |event| {
+                    if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                        api.prevent_close();
+                        let _ = window_clone.hide();
+                    }
+                });
+            }
+
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
             commands::system::get_app_info,
+            commands::system::get_web_clipper_folder_info,
+            commands::system::open_web_clipper_folder,
+            commands::system::is_autostart_enabled,
+            commands::system::enable_autostart,
+            commands::system::disable_autostart,
             commands::documents::initialize_storage,
             commands::documents::import_documents,
             commands::documents::get_documents,

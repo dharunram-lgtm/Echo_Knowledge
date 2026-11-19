@@ -13,6 +13,8 @@ import {
   AlertCircle,
   Loader2,
   HelpCircle,
+  FolderOpen,
+  Monitor,
 } from "lucide-react";
 import { WebClipperService } from "@/services/webClipper/webClipperService";
 import { WebClipperConfirmModal } from "./WebClipperConfirmModal";
@@ -33,6 +35,13 @@ export const WebClipperSettingsSection: React.FC = () => {
   const [connectionStatus, setConnectionStatus] = useState<
     "idle" | "success" | "error"
   >("idle");
+
+  // Autostart & Bundled Folder State (Phase 6.1)
+  const [autostartEnabled, setAutostartEnabled] = useState<boolean>(false);
+  const [togglingAutostart, setTogglingAutostart] = useState<boolean>(false);
+  const [folderInfo, setFolderInfo] = useState<{ exists: boolean; path: string } | null>(null);
+  const [isOpeningFolder, setIsOpeningFolder] = useState<boolean>(false);
+  const [showSetupModal, setShowSetupModal] = useState<boolean>(false);
 
   // Pair new browser state
   const [newExtId, setNewExtId] = useState<string>("");
@@ -66,8 +75,14 @@ export const WebClipperSettingsSection: React.FC = () => {
   const loadData = useCallback(async () => {
     try {
       setLoading(true);
-      const info = await WebClipperService.getPairingInfo();
+      const [info, autoEnabled, folder] = await Promise.all([
+        WebClipperService.getPairingInfo(),
+        WebClipperService.isAutostartEnabled().catch(() => false),
+        WebClipperService.getFolderInfo().catch(() => ({ exists: false, path: "" })),
+      ]);
       setPairingInfo(info);
+      setAutostartEnabled(autoEnabled);
+      setFolderInfo(folder);
     } catch (err) {
       console.error("Failed to load clipper pairing info:", err);
       setFeedback({
@@ -82,6 +97,52 @@ export const WebClipperSettingsSection: React.FC = () => {
   useEffect(() => {
     loadData();
   }, [loadData]);
+
+  const handleToggleAutostart = async () => {
+    try {
+      setTogglingAutostart(true);
+      if (autostartEnabled) {
+        await WebClipperService.disableAutostart();
+        setAutostartEnabled(false);
+        setFeedback({
+          type: "info",
+          message: "Windows startup disabled. ECHO will not start automatically on login.",
+        });
+      } else {
+        await WebClipperService.enableAutostart();
+        setAutostartEnabled(true);
+        setFeedback({
+          type: "success",
+          message: "Windows startup enabled. ECHO will start minimized to tray on login with Web Clipper active.",
+        });
+      }
+    } catch (err) {
+      setFeedback({
+        type: "error",
+        message: "Failed to update Windows startup: " + String(err),
+      });
+    } finally {
+      setTogglingAutostart(false);
+    }
+  };
+
+  const handleOpenFolder = async () => {
+    try {
+      setIsOpeningFolder(true);
+      const path = await WebClipperService.openExtensionFolder();
+      setFeedback({
+        type: "info",
+        message: `Opened extension folder in Explorer: ${path}`,
+      });
+    } catch (err) {
+      setFeedback({
+        type: "error",
+        message: "Failed to open extension directory: " + String(err),
+      });
+    } finally {
+      setIsOpeningFolder(false);
+    }
+  };
 
   const handleToggleServer = async () => {
     if (!pairingInfo) return;
@@ -334,8 +395,18 @@ export const WebClipperSettingsSection: React.FC = () => {
           </div>
         </div>
 
-        {/* Server Toggle Button */}
+        {/* Action Buttons: Setup Guide & Server Toggle */}
         <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setShowSetupModal(true)}
+            className="fluent-button text-xs px-3 py-1.5 flex items-center gap-1.5 bg-[var(--accent-primary)]/10 text-[var(--accent-primary)] border border-[var(--accent-primary)]/20 hover:bg-[var(--accent-primary)]/20"
+            title="Open Web Clipper installation and setup guide"
+          >
+            <FolderOpen className="w-3.5 h-3.5" />
+            Install / Setup Guide
+          </button>
+
           {pairingInfo?.is_running ? (
             <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-[var(--status-success)]/15 text-[var(--status-success)]">
               <span className="w-2 h-2 rounded-full bg-[var(--status-success)] animate-pulse" />
@@ -452,6 +523,41 @@ export const WebClipperSettingsSection: React.FC = () => {
             )}
           </button>
         </div>
+      </div>
+
+      {/* Windows Autostart Card (Phase 6.1) */}
+      <div className="p-3.5 rounded-[var(--radius-md)] bg-[var(--bg-subtle)] border border-[var(--border-subtle)] flex items-center justify-between">
+        <div className="space-y-0.5">
+          <div className="flex items-center gap-2">
+            <Monitor className="w-4 h-4 text-[var(--accent-primary)]" />
+            <span className="text-xs font-semibold text-[var(--text-primary)]">
+              Start Automatically on Windows Login
+            </span>
+          </div>
+          <p className="text-[11px] text-[var(--text-secondary)]">
+            ECHO starts minimized to system tray with the Web Clipper background server immediately active.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={handleToggleAutostart}
+          disabled={togglingAutostart}
+          className={`fluent-button text-xs px-3 py-1.5 flex items-center gap-1.5 ${autostartEnabled
+              ? "bg-[var(--status-success)]/15 text-[var(--status-success)] border border-[var(--status-success)]/30 hover:bg-[var(--status-success)]/25"
+              : "fluent-button-primary"
+            }`}
+        >
+          {togglingAutostart ? (
+            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+          ) : autostartEnabled ? (
+            <>
+              <CheckCircle2 className="w-3.5 h-3.5" />
+              Enabled
+            </>
+          ) : (
+            "Enable Autostart"
+          )}
+        </button>
       </div>
 
       {/* Pairing Token Card */}
@@ -714,6 +820,92 @@ export const WebClipperSettingsSection: React.FC = () => {
           )}
         </form>
       </div>
+
+      {/* Interactive Installation & Setup Modal (Phase 6.1) */}
+      {showSetupModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
+          <div className="fluent-card w-full max-w-lg p-6 space-y-4 shadow-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]">
+            <div className="flex items-center justify-between pb-3 border-b border-[var(--border-subtle)]">
+              <div className="flex items-center gap-2">
+                <Globe className="w-5 h-5 text-[var(--accent-primary)]" />
+                <h3 className="text-sm font-semibold text-[var(--text-primary)]">
+                  ECHO Web Clipper Setup Guide
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowSetupModal(false)}
+                className="text-xs text-[var(--text-tertiary)] hover:text-[var(--text-primary)]"
+              >
+                ✕ Close
+              </button>
+            </div>
+
+            <div className="space-y-3 text-xs text-[var(--text-secondary)]">
+              <div className="p-3 bg-[var(--bg-subtle)] rounded-[var(--radius-md)] border border-[var(--border-subtle)] space-y-2">
+                <div className="font-semibold text-[var(--text-primary)] flex items-center justify-between">
+                  <span>Bundled Extension Files:</span>
+                  <span className="text-[11px] font-mono text-[var(--text-tertiary)]">
+                    {folderInfo?.exists ? "Found on disk" : "Local source"}
+                  </span>
+                </div>
+                <p className="text-[11px]">
+                  The complete Chromium Manifest V3 extension is bundled locally with ECHO. No external downloads are required.
+                </p>
+                <button
+                  type="button"
+                  onClick={handleOpenFolder}
+                  disabled={isOpeningFolder}
+                  className="fluent-button text-xs px-3 py-1.5 flex items-center gap-1.5 text-[var(--accent-primary)] border border-[var(--accent-primary)]/30 hover:bg-[var(--accent-primary)]/10"
+                >
+                  {isOpeningFolder ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <FolderOpen className="w-3.5 h-3.5" />
+                  )}
+                  Open Extension Folder in Explorer
+                </button>
+              </div>
+
+              <div className="space-y-2">
+                <div className="font-semibold text-[var(--text-primary)]">
+                  3-Step Browser Setup:
+                </div>
+                <ol className="list-decimal list-inside space-y-1.5 pl-1">
+                  <li>
+                    Open your browser&apos;s extension manager:
+                    <div className="flex items-center gap-2 mt-1 mb-1.5">
+                      <code className="bg-[var(--bg-subtle)] px-2 py-0.5 rounded font-mono text-[11px]">
+                        brave://extensions
+                      </code>
+                      <span className="text-[var(--text-tertiary)]">or</span>
+                      <code className="bg-[var(--bg-subtle)] px-2 py-0.5 rounded font-mono text-[11px]">
+                        chrome://extensions
+                      </code>
+                    </div>
+                  </li>
+                  <li>
+                    Enable <strong>Developer Mode</strong> (top right switch) and click <strong>Load unpacked</strong>.
+                  </li>
+                  <li>
+                    Select the extension folder opened above, then copy its 32-letter Extension ID into the form below to pair.
+                  </li>
+                </ol>
+              </div>
+            </div>
+
+            <div className="pt-3 border-t border-[var(--border-subtle)] flex justify-end">
+              <button
+                type="button"
+                onClick={() => setShowSetupModal(false)}
+                className="fluent-button fluent-button-primary text-xs px-4 py-1.5"
+              >
+                Got It
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Confirmation Modal */}
       <WebClipperConfirmModal

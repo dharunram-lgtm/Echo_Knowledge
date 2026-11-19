@@ -2153,31 +2153,47 @@ fn main() {
         },
     ];
     let exts_json = serde_json::to_string(&multi_exts).unwrap();
-    echo_lib::database::set_app_setting(
-        &conn3,
-        "web_clipper_authorized_extensions",
-        &exts_json,
-    ).unwrap();
+    echo_lib::database::set_app_setting(&conn3, "web_clipper_authorized_extensions", &exts_json)
+        .unwrap();
 
-    assert!(echo_lib::commands::web_clipper::is_extension_authorized(&conn3, edge_ext));
-    assert!(echo_lib::commands::web_clipper::is_extension_authorized(&conn3, "abcdefghijklmnopabcdefghijklmnop"));
-    assert!(!echo_lib::commands::web_clipper::is_extension_authorized(&conn3, rogue_ext));
+    assert!(echo_lib::commands::web_clipper::is_extension_authorized(
+        &conn3, edge_ext
+    ));
+    assert!(echo_lib::commands::web_clipper::is_extension_authorized(
+        &conn3,
+        "abcdefghijklmnopabcdefghijklmnop"
+    ));
+    assert!(!echo_lib::commands::web_clipper::is_extension_authorized(
+        &conn3, rogue_ext
+    ));
 
     // Individual extension revocation test
-    let after_revoke_one: Vec<_> = echo_lib::commands::web_clipper::get_authorized_extensions(&conn3)
-        .into_iter()
-        .filter(|e| e.extension_id != "abcdefghijklmnopabcdefghijklmnop")
-        .collect();
+    let after_revoke_one: Vec<_> =
+        echo_lib::commands::web_clipper::get_authorized_extensions(&conn3)
+            .into_iter()
+            .filter(|e| e.extension_id != "abcdefghijklmnopabcdefghijklmnop")
+            .collect();
     let updated_json = serde_json::to_string(&after_revoke_one).unwrap();
-    echo_lib::database::set_app_setting(&conn3, "web_clipper_authorized_extensions", &updated_json).unwrap();
+    echo_lib::database::set_app_setting(&conn3, "web_clipper_authorized_extensions", &updated_json)
+        .unwrap();
 
-    assert!(echo_lib::commands::web_clipper::is_extension_authorized(&conn3, edge_ext));
-    assert!(!echo_lib::commands::web_clipper::is_extension_authorized(&conn3, "abcdefghijklmnopabcdefghijklmnop"));
+    assert!(echo_lib::commands::web_clipper::is_extension_authorized(
+        &conn3, edge_ext
+    ));
+    assert!(!echo_lib::commands::web_clipper::is_extension_authorized(
+        &conn3,
+        "abcdefghijklmnopabcdefghijklmnop"
+    ));
 
     // Revocation of all via token rotation
     echo_lib::commands::web_clipper::revoke_pairing_token(&conn3).unwrap();
-    assert!(!echo_lib::commands::web_clipper::is_extension_authorized(&conn3, edge_ext));
-    assert_eq!(echo_lib::commands::web_clipper::get_authorized_extensions(&conn3).len(), 0);
+    assert!(!echo_lib::commands::web_clipper::is_extension_authorized(
+        &conn3, edge_ext
+    ));
+    assert_eq!(
+        echo_lib::commands::web_clipper::get_authorized_extensions(&conn3).len(),
+        0
+    );
     println!("  -> PASS: Deliberate multi-extension pairing and independent revocation verified.");
 
     // 71. Startup Crash Recovery & Reconciliation: Backup Reconciliation (Interrupted update before DB commit)
@@ -2362,14 +2378,19 @@ fn main() {
 
     // Check get_clipper_pairing_info does not expose token
     let stored_tok = echo_lib::security::get_clipper_token().unwrap();
-    assert!(stored_tok.is_some(), "Windows Credential Manager must hold authoritative token");
+    assert!(
+        stored_tok.is_some(),
+        "Windows Credential Manager must hold authoritative token"
+    );
     assert_eq!(stored_tok.unwrap(), tok_fresh);
 
     // Revocation cleans credential manager
     echo_lib::commands::web_clipper::revoke_pairing_token(&conn3).unwrap();
     let after_clean_revoke = echo_lib::security::get_clipper_token().unwrap();
     assert!(after_clean_revoke.is_none() || after_clean_revoke.as_deref() == Some(""));
-    println!("  -> PASS: Pairing token isolated to Windows Credential Manager and erased on revocation.");
+    println!(
+        "  -> PASS: Pairing token isolated to Windows Credential Manager and erased on revocation."
+    );
 
     // 79. Phase 4 Multi-Browser Registry Persistence Across Re-initialization
     println!("\n[79/80] Testing Phase 4: Multi-Browser Registry Persistence...");
@@ -2389,7 +2410,8 @@ fn main() {
         },
     ];
     let reg_json = serde_json::to_string(&initial_reg).unwrap();
-    echo_lib::database::set_app_setting(&conn3, "web_clipper_authorized_extensions", &reg_json).unwrap();
+    echo_lib::database::set_app_setting(&conn3, "web_clipper_authorized_extensions", &reg_json)
+        .unwrap();
 
     let fetched = echo_lib::commands::web_clipper::get_authorized_extensions(&conn3);
     assert_eq!(fetched.len(), 2);
@@ -2400,30 +2422,110 @@ fn main() {
     // 80. Phase 4 Connection Test Diagnostics Logic
     println!("\n[80/81] Testing Phase 4: Loopback Connection Test Logic...");
     // Direct loopback reachability
-    let is_local_valid = echo_lib::commands::web_clipper::is_valid_host_for_port("127.0.0.1:23119", 23119);
+    let is_local_valid =
+        echo_lib::commands::web_clipper::is_valid_host_for_port("127.0.0.1:23119", 23119);
     assert!(is_local_valid);
-    let is_external_invalid = echo_lib::commands::web_clipper::is_valid_host_for_port("external.com:23119", 23119);
+    let is_external_invalid =
+        echo_lib::commands::web_clipper::is_valid_host_for_port("external.com:23119", 23119);
     assert!(!is_external_invalid);
     println!("  -> PASS: Loopback connection test and host validation logic verified.");
 
     // 81. Phase 5.2A: Health Origin Handling Policy Verification
     println!("\n[81/81] Testing Phase 5.2A: Secure Health Check Origin & Host Verification...");
     // Verify that loopback Host validation remains strictly protected
-    assert!(echo_lib::commands::web_clipper::is_valid_host_for_port("127.0.0.1:23119", 23119));
-    assert!(!echo_lib::commands::web_clipper::is_valid_host_for_port("attacker.com", 23119));
+    assert!(echo_lib::commands::web_clipper::is_valid_host_for_port(
+        "127.0.0.1:23119",
+        23119
+    ));
+    assert!(!echo_lib::commands::web_clipper::is_valid_host_for_port(
+        "attacker.com",
+        23119
+    ));
     // Verify that arbitrary web origins remain strictly forbidden
-    assert!(!echo_lib::commands::web_clipper::is_valid_extension_origin("https://evil.com"));
-    assert!(!echo_lib::commands::web_clipper::is_valid_extension_origin("http://127.0.0.1:23119"));
-    assert!(!echo_lib::commands::web_clipper::is_valid_extension_origin("null"));
+    assert!(!echo_lib::commands::web_clipper::is_valid_extension_origin(
+        "https://evil.com"
+    ));
+    assert!(!echo_lib::commands::web_clipper::is_valid_extension_origin(
+        "http://127.0.0.1:23119"
+    ));
+    assert!(!echo_lib::commands::web_clipper::is_valid_extension_origin(
+        "null"
+    ));
     // Verify valid Chromium extension Origin parsing
-    let parsed_id = echo_lib::commands::web_clipper::parse_and_validate_extension_id("chrome-extension://ceeecehafdiielifgklginjhfdoacfif");
-    assert_eq!(parsed_id.as_deref(), Some("ceeecehafdiielifgklginjhfdoacfif"));
+    let parsed_id = echo_lib::commands::web_clipper::parse_and_validate_extension_id(
+        "chrome-extension://ceeecehafdiielifgklginjhfdoacfif",
+    );
+    assert_eq!(
+        parsed_id.as_deref(),
+        Some("ceeecehafdiielifgklginjhfdoacfif")
+    );
     // Verify extension authorization checking logic
-    assert!(echo_lib::commands::web_clipper::is_extension_authorized(&conn3, "ceeecehafdiielifgklginjhfdoacfif"));
-    assert!(!echo_lib::commands::web_clipper::is_extension_authorized(&conn3, "ponmlkjihgfedcbaponmlkjihgfedcba"));
+    assert!(echo_lib::commands::web_clipper::is_extension_authorized(
+        &conn3,
+        "ceeecehafdiielifgklginjhfdoacfif"
+    ));
+    assert!(!echo_lib::commands::web_clipper::is_extension_authorized(
+        &conn3,
+        "ponmlkjihgfedcbaponmlkjihgfedcba"
+    ));
     println!("  -> PASS: Phase 5.2A secure health-check origin and authorization policy verified.");
 
+    // 82. Phase 6.1A: Web Clipper Resource Path Resolution Verification
+    println!("\n[82/82] Testing Phase 6.1A: Web Clipper Resource Path Resolution Logic...");
+    let temp_res_dir = std::env::temp_dir().join(format!("echo_res_test_{}", uuid::Uuid::new_v4()));
+    let _ = std::fs::create_dir_all(&temp_res_dir);
+
+    // Scenario A: Candidate 1 (extensions/web-clipper) exists -> must be selected
+    let c1 = temp_res_dir.join("extensions").join("web-clipper");
+    let c2 = temp_res_dir.join("web-clipper");
+    let _ = std::fs::create_dir_all(&c1);
+    let _ = std::fs::create_dir_all(&c2);
+    let _ = std::fs::write(c1.join("manifest.json"), "{}");
+    let _ = std::fs::write(c2.join("manifest.json"), "{}");
+
+    let resolved_a = echo_lib::commands::system::resolve_web_clipper_path_from_roots(
+        Some(&temp_res_dir),
+        None::<&std::path::Path>,
+    );
+    assert_eq!(resolved_a.as_deref(), Some(c1.as_path()));
+
+    // Scenario B: Candidate 1 missing, Candidate 2 (web-clipper) exists -> Candidate 2 selected
+    let _ = std::fs::remove_file(c1.join("manifest.json"));
+    let resolved_b = echo_lib::commands::system::resolve_web_clipper_path_from_roots(
+        Some(&temp_res_dir),
+        None::<&std::path::Path>,
+    );
+    assert_eq!(resolved_b.as_deref(), Some(c2.as_path()));
+
+    // Scenario C: Neither production candidate exists, but development cwd exists -> dev path selected
+    let _ = std::fs::remove_file(c2.join("manifest.json"));
+    let temp_dev_dir = std::env::temp_dir().join(format!("echo_dev_test_{}", uuid::Uuid::new_v4()));
+    let dev_ext = temp_dev_dir.join("extensions").join("web-clipper");
+    let _ = std::fs::create_dir_all(&dev_ext);
+    let _ = std::fs::write(dev_ext.join("manifest.json"), "{}");
+
+    let resolved_c = echo_lib::commands::system::resolve_web_clipper_path_from_roots(
+        Some(&temp_res_dir),
+        Some(&temp_dev_dir),
+    );
+    assert_eq!(resolved_c.as_deref(), Some(dev_ext.as_path()));
+
+    // Scenario D: Neither production nor development path has manifest.json -> None returned safely
+    let _ = std::fs::remove_file(dev_ext.join("manifest.json"));
+    let resolved_d = echo_lib::commands::system::resolve_web_clipper_path_from_roots(
+        Some(&temp_res_dir),
+        Some(&temp_dev_dir),
+    );
+    assert_eq!(resolved_d, None);
+
+    // Clean up temporary test directories
+    let _ = std::fs::remove_dir_all(&temp_res_dir);
+    let _ = std::fs::remove_dir_all(&temp_dev_dir);
     println!(
-        "\n=== ALL 81 VERIFICATION CHECKS (55 CORE + 22 PHASE 2/3 + 3 PHASE 4 + 1 PHASE 5.2A CHECKS) PASSED SUCCESSFULLY! ==="
+        "  -> PASS: Web Clipper resource dual-candidate and dev fallback resolution verified."
+    );
+
+    println!(
+        "\n=== ALL 82 VERIFICATION CHECKS (55 CORE + 22 PHASE 2/3 + 3 PHASE 4 + 1 PHASE 5.2A + 1 PHASE 6.1A CHECKS) PASSED SUCCESSFULLY! ==="
     );
 }
