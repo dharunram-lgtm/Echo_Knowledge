@@ -28,17 +28,30 @@ pub fn get_app_info() -> AppInfo {
     }
 }
 
-pub fn resolve_web_clipper_path_from_roots<P1: AsRef<std::path::Path>, P2: AsRef<std::path::Path>>(
+pub fn resolve_web_clipper_path_from_roots<
+    P1: AsRef<std::path::Path>,
+    P2: AsRef<std::path::Path>,
+>(
     resource_dir: Option<P1>,
     cwd: Option<P2>,
 ) -> Option<PathBuf> {
     // 1. Production bundle resource directory:
     // Check candidate 1: $RESOURCE_DIR/extensions/web-clipper/
-    // Check candidate 2: $RESOURCE_DIR/web-clipper/
+    // Check candidate 2: $RESOURCE_DIR/_up_/extensions/web-clipper/
+    // Check candidate 3: $RESOURCE_DIR/web-clipper/
     if let Some(res_dir) = resource_dir {
         let candidate1 = res_dir.as_ref().join("extensions").join("web-clipper");
         if candidate1.join("manifest.json").is_file() {
             return Some(candidate1);
+        }
+
+        let candidate_up = res_dir
+            .as_ref()
+            .join("_up_")
+            .join("extensions")
+            .join("web-clipper");
+        if candidate_up.join("manifest.json").is_file() {
+            return Some(candidate_up);
         }
 
         let candidate2 = res_dir.as_ref().join("web-clipper");
@@ -54,7 +67,11 @@ pub fn resolve_web_clipper_path_from_roots<P1: AsRef<std::path::Path>, P2: AsRef
             return Some(dev_path);
         }
         // In case current dir is src-tauri
-        let parent_dev = working_dir.as_ref().join("..").join("extensions").join("web-clipper");
+        let parent_dev = working_dir
+            .as_ref()
+            .join("..")
+            .join("extensions")
+            .join("web-clipper");
         if parent_dev.join("manifest.json").is_file() {
             return Some(parent_dev);
         }
@@ -119,4 +136,3 @@ pub async fn disable_autostart(app: AppHandle) -> Result<(), String> {
         .disable()
         .map_err(|e| format!("Failed to disable autostart: {}", e))
 }
-

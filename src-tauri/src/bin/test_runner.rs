@@ -2518,11 +2518,40 @@ fn main() {
     );
     assert_eq!(resolved_d, None);
 
+    // Scenario E: _up_/extensions/web-clipper directory without manifest.json is rejected
+    let c_up = temp_res_dir
+        .join("_up_")
+        .join("extensions")
+        .join("web-clipper");
+    let _ = std::fs::create_dir_all(&c_up);
+    let resolved_e = echo_lib::commands::system::resolve_web_clipper_path_from_roots(
+        Some(&temp_res_dir),
+        Some(&temp_dev_dir),
+    );
+    assert_eq!(resolved_e, None);
+
+    // Scenario F: _up_/extensions/web-clipper with manifest.json is selected and beats dev fallback
+    let _ = std::fs::write(c_up.join("manifest.json"), "{}");
+    let _ = std::fs::write(dev_ext.join("manifest.json"), "{}");
+    let resolved_f = echo_lib::commands::system::resolve_web_clipper_path_from_roots(
+        Some(&temp_res_dir),
+        Some(&temp_dev_dir),
+    );
+    assert_eq!(resolved_f.as_deref(), Some(c_up.as_path()));
+
+    // Scenario G: _up_/extensions/web-clipper takes precedence over flat web-clipper candidate
+    let _ = std::fs::write(c2.join("manifest.json"), "{}");
+    let resolved_g = echo_lib::commands::system::resolve_web_clipper_path_from_roots(
+        Some(&temp_res_dir),
+        Some(&temp_dev_dir),
+    );
+    assert_eq!(resolved_g.as_deref(), Some(c_up.as_path()));
+
     // Clean up temporary test directories
     let _ = std::fs::remove_dir_all(&temp_res_dir);
     let _ = std::fs::remove_dir_all(&temp_dev_dir);
     println!(
-        "  -> PASS: Web Clipper resource dual-candidate and dev fallback resolution verified."
+        "  -> PASS: Web Clipper resource _up_, dual-candidate, and dev fallback resolution verified."
     );
 
     println!(
