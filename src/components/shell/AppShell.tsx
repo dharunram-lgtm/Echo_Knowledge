@@ -28,34 +28,33 @@ export const AppShell: React.FC<AppShellProps> = ({
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
 
   return (
-    <div className="flex h-screen w-screen overflow-hidden bg-[var(--bg-app)] text-[var(--text-primary)]">
-      {/* Sidebar Navigation */}
-      <Sidebar
-        currentRoute={currentRoute}
-        onNavigate={onNavigate}
-        isCollapsed={isSidebarCollapsed}
-        onToggleCollapse={() => setIsSidebarCollapsed((prev) => !prev)}
-      />
-
-      {/* Main App Stage */}
-      <div className="flex flex-col flex-1 min-w-0 h-full overflow-hidden">
-        {/* TitleBar / In-app Header */}
-        <TitleBar
+      <div className="fluent-mica-canvas flex h-screen w-screen overflow-hidden text-[var(--text-primary)]">
+        {/* Sidebar Navigation */}
+        <Sidebar
           currentRoute={currentRoute}
-          title={ROUTE_TITLES[currentRoute] ?? "ECHO"}
+          onNavigate={onNavigate}
+          isCollapsed={isSidebarCollapsed}
+          onToggleCollapse={() => setIsSidebarCollapsed((prev) => !prev)}
         />
 
-        {/* Scrollable Page Viewport */}
-        <main className="flex-1 overflow-y-auto overflow-x-hidden bg-[var(--bg-app)]">
-          {children}
-        </main>
+        {/* Main App Stage */}
+        <div className="flex flex-col flex-1 min-w-0 h-full overflow-hidden">
+          {/* TitleBar / In-app Header */}
+          <TitleBar
+            currentRoute={currentRoute}
+            title={ROUTE_TITLES[currentRoute] ?? "ECHO"}
+          />
 
-        {/* Persistent Bottom Status Bar */}
-        <StatusBar />
+          {/* Scrollable Page Viewport */}
+            <main className="flex-1 overflow-y-auto overflow-x-hidden bg-transparent">
+              {children}
+            </main>
+
+            {/* Persistent Bottom Status Bar */}
+            <StatusBar />
+        </div>
       </div>
-    </div>
-  );
+      );
 };
 
-export default AppShell;
-
+      export default AppShell;

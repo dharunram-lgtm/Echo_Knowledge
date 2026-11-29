@@ -1,46 +1,62 @@
 /**
  * ECHO Design System - Theme Tokens
- * Windows 11 Fluent Design Inspired
+ * Windows 11 Fluent Design (Mica-Inspired Glass)
  */
 
 :root {
   /* Color Palette - Light Mode */
-  --bg-app: #f9f9f9;
-  --bg-subtle: #f3f3f3;
-  --bg-card: #ffffff;
-  --bg-card-hover: #fcfcfc;
-  --bg-elevated: #ffffff;
-  --bg-active: #e5e5e5;
-  --bg-sidebar: #f0f2f5;
-  --bg-titlebar: #ebeef2;
-  --bg-statusbar: #f0f2f5;
+  --bg-app: #f3f4f8;
+  --bg-mica-gradient:
+    radial-gradient(circle at 12% 8%, rgba(0, 103, 192, 0.08), transparent 42%),
+    radial-gradient(circle at 88% 14%, rgba(56, 189, 248, 0.06), transparent 38%),
+    radial-gradient(circle at 75% 90%, rgba(99, 102, 241, 0.05), transparent 45%);
+  --bg-subtle: rgba(246, 247, 250, 0.84);
+  --bg-card: rgba(255, 255, 255, 0.78);
+  --bg-card-hover: rgba(255, 255, 255, 0.92);
+  --bg-elevated: rgba(255, 255, 255, 0.90);
+  --bg-active: rgba(0, 0, 0, 0.055);
+  --bg-sidebar: rgba(242, 244, 248, 0.76);
+  --bg-titlebar: rgba(245, 247, 250, 0.76);
+  --bg-statusbar: rgba(242, 244, 248, 0.80);
+  --bg-overlay: rgba(15, 23, 42, 0.34);
+
+  /* Glass Blur & Specular Highlights */
+  --blur-shell: 16px;
+  --blur-flyout: 24px;
+  --blur-modal: 28px;
+  --shadow-specular: inset 0 1px 0 rgba(255, 255, 255, 0.78);
 
   /* Text & Foreground */
-  --text-primary: #1c1c1c;
-  --text-secondary: #5c5c5c;
-  --text-tertiary: #8a8a8a;
-  --text-disabled: #a0a0a0;
+  --text-primary: #1a1a1c;
+  --text-secondary: #52525b;
+  --text-tertiary: #71717a;
+  --text-disabled: #a1a1aa;
   --text-inverse: #ffffff;
 
   /* Borders & Dividers */
-  --border-subtle: rgba(0, 0, 0, 0.06);
-  --border-default: rgba(0, 0, 0, 0.12);
-  --border-strong: rgba(0, 0, 0, 0.18);
+  --border-subtle: rgba(0, 0, 0, 0.058);
+  --border-default: rgba(0, 0, 0, 0.105);
+  --border-strong: rgba(0, 0, 0, 0.175);
   --border-focus: #0067c0;
 
   /* Brand / Accent - Windows 11 Fluent Blue */
   --accent-primary: #0067c0;
-  --accent-hover: #1879cd;
-  --accent-pressed: #005a9e;
-  --accent-subtle: rgba(0, 103, 192, 0.08);
+  --accent-hover: #1476cb;
+  --accent-pressed: #0058a6;
+  --accent-subtle: rgba(0, 103, 192, 0.09);
   --accent-foreground: #ffffff;
 
   /* Semantic Feedback */
-  --status-success: #107c41;
+  --status-success: #0f7b3e;
+  --status-success-subtle: rgba(15, 123, 62, 0.10);
   --status-warning: #8a5700;
+  --status-warning-subtle: rgba(138, 87, 0, 0.11);
   --status-danger: #c42b1c;
+  --status-danger-subtle: rgba(196, 43, 28, 0.10);
   --status-info: #0067c0;
-  --status-neutral: #616161;
+  --status-info-subtle: rgba(0, 103, 192, 0.10);
+  --status-neutral: #5a5a62;
+  --status-neutral-subtle: rgba(90, 90, 98, 0.10);
 
   /* Radii - Windows 11 Standard */
   --radius-xs: 3px;
@@ -51,9 +67,14 @@
   --radius-full: 9999px;
 
   /* Shadows - Fluent Elevation */
-  --shadow-rest: 0 1px 2px rgba(0, 0, 0, 0.04);
-  --shadow-flyout: 0 4px 12px rgba(0, 0, 0, 0.08);
-  --shadow-dialog: 0 8px 24px rgba(0, 0, 0, 0.12);
+  --shadow-rest: 0 1px 2px rgba(0, 0, 0, 0.04), 0 0 1px rgba(0, 0, 0, 0.04);
+  --shadow-flyout: 0 8px 24px rgba(0, 0, 0, 0.10), 0 2px 6px rgba(0, 0, 0, 0.05);
+  --shadow-dialog: 0 18px 42px rgba(0, 0, 0, 0.16), 0 4px 12px rgba(0, 0, 0, 0.08);
+
+  /* Motion */
+  --ease-fluent: cubic-bezier(0.1, 0.9, 0.2, 1);
+  --duration-fast: 120ms;
+  --duration-normal: 180ms;
 
   /* Typography */
   --font-family-base: "Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI", -apple-system, BlinkMacSystemFont, "Roboto", sans-serif;
@@ -63,47 +84,59 @@
 
 [data-theme="dark"],
 .dark {
-  /* Color Palette - Dark Charcoal Surfaces */
-  --bg-app: #181819;
-  --bg-subtle: #202022;
-  --bg-card: #27272a;
-  --bg-card-hover: #2f2f33;
-  --bg-elevated: #323236;
-  --bg-active: #3a3a3f;
-  --bg-sidebar: #1e1e20;
-  --bg-titlebar: #1c1c1e;
-  --bg-statusbar: #1c1c1e;
+  /* Color Palette - Dark Mica & Translucent Charcoal */
+  --bg-app: #141417;
+  --bg-mica-gradient:
+    radial-gradient(circle at 14% 10%, rgba(76, 194, 255, 0.085), transparent 44%),
+    radial-gradient(circle at 86% 16%, rgba(56, 189, 248, 0.055), transparent 38%),
+    radial-gradient(circle at 72% 88%, rgba(99, 102, 241, 0.05), transparent 46%);
+  --bg-subtle: rgba(30, 30, 34, 0.78);
+  --bg-card: rgba(39, 39, 44, 0.68);
+  --bg-card-hover: rgba(48, 48, 54, 0.82);
+  --bg-elevated: rgba(45, 45, 52, 0.86);
+  --bg-active: rgba(255, 255, 255, 0.075);
+  --bg-sidebar: rgba(25, 25, 29, 0.76);
+  --bg-titlebar: rgba(26, 26, 30, 0.74);
+  --bg-statusbar: rgba(24, 24, 28, 0.80);
+  --bg-overlay: rgba(0, 0, 0, 0.56);
+
+  /* Glass Specular Highlight */
+  --shadow-specular: inset 0 1px 0 rgba(255, 255, 255, 0.075);
 
   /* Text & Foreground */
-  --text-primary: #f4f4f5;
+  --text-primary: #f4f4f6;
   --text-secondary: #a1a1aa;
-  --text-tertiary: #71717a;
+  --text-tertiary: #787882;
   --text-disabled: #52525b;
-  --text-inverse: #181819;
+  --text-inverse: #141417;
 
   /* Borders & Dividers */
-  --border-subtle: rgba(255, 255, 255, 0.06);
-  --border-default: rgba(255, 255, 255, 0.10);
-  --border-strong: rgba(255, 255, 255, 0.16);
+  --border-subtle: rgba(255, 255, 255, 0.065);
+  --border-default: rgba(255, 255, 255, 0.105);
+  --border-strong: rgba(255, 255, 255, 0.175);
   --border-focus: #4cc2ff;
 
   /* Brand / Accent - Windows 11 Fluent Blue */
   --accent-primary: #4cc2ff;
-  --accent-hover: #60cdff;
-  --accent-pressed: #3baee5;
-  --accent-subtle: rgba(76, 194, 255, 0.12);
-  --accent-foreground: #000000;
+  --accent-hover: #67cbff;
+  --accent-pressed: #36b0f0;
+  --accent-subtle: rgba(76, 194, 255, 0.14);
+  --accent-foreground: #09131a;
 
   /* Semantic Feedback */
   --status-success: #6ccb5f;
+  --status-success-subtle: rgba(108, 203, 95, 0.13);
   --status-warning: #fce100;
+  --status-warning-subtle: rgba(252, 225, 0, 0.13);
   --status-danger: #ff99a4;
+  --status-danger-subtle: rgba(255, 153, 164, 0.14);
   --status-info: #4cc2ff;
+  --status-info-subtle: rgba(76, 194, 255, 0.14);
   --status-neutral: #a1a1aa;
+  --status-neutral-subtle: rgba(161, 161, 170, 0.12);
 
   /* Shadows - Fluent Elevation Dark */
-  --shadow-rest: 0 1px 2px rgba(0, 0, 0, 0.35);
-  --shadow-flyout: 0 6px 16px rgba(0, 0, 0, 0.45);
-  --shadow-dialog: 0 12px 32px rgba(0, 0, 0, 0.6);
+  --shadow-rest: 0 1px 3px rgba(0, 0, 0, 0.32), 0 0 1px rgba(0, 0, 0, 0.35);
+  --shadow-flyout: 0 10px 28px rgba(0, 0, 0, 0.48), 0 2px 8px rgba(0, 0, 0, 0.28);
+  --shadow-dialog: 0 22px 54px rgba(0, 0, 0, 0.65), 0 4px 16px rgba(0, 0, 0, 0.4);
 }
-

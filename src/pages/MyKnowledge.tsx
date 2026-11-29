@@ -20,6 +20,8 @@ import {
   Tag,
   Filter,
   RotateCcw,
+  ChevronDown,
+  ChevronRight,
 } from "lucide-react";
 import type {
   DocumentRecord,
@@ -38,15 +40,18 @@ import { DuplicateNoticeModal } from "@/components/documents/DuplicateNoticeModa
 import { DeleteConfirmModal } from "@/components/documents/DeleteConfirmModal";
 import { formatBytes } from "@/utils";
 import { useRouter } from "@/router";
+import { useDeveloperMode } from "@/hooks/useDeveloperMode";
 
 export const MyKnowledge: React.FC = () => {
   const { previewDocumentId, clearPreviewDocumentId } = useRouter();
+  const { isDeveloperMode } = useDeveloperMode();
   const [documents, setDocuments] = useState<DocumentSummary[]>([]);
   const [searchResults, setSearchResults] = useState<DocumentSearchResult[] | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [isSearching, setIsSearching] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [isImporting, setIsImporting] = useState(false);
+  const [isTopicFilterExpanded, setIsTopicFilterExpanded] = useState(false);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
   // Phase 3 Indexing State
@@ -676,11 +681,18 @@ export const MyKnowledge: React.FC = () => {
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight text-[var(--text-primary)]">
-            My Knowledge
-          </h1>
+          <div className="flex items-center gap-2">
+            <h1 className="text-xl font-semibold tracking-tight text-[var(--text-primary)]">
+              My Knowledge
+            </h1>
+            {isDeveloperMode && (
+              <span className="fluent-badge fluent-badge-info text-[10px]">Developer</span>
+            )}
+          </div>
           <p className="text-xs text-[var(--text-secondary)]">
-            Local document library with SQLite-backed text extraction & AI vector embeddings.
+            {isDeveloperMode
+              ? "Local document library with SQLite-backed text extraction, tagging pipeline & AI vector embeddings."
+              : "Your personal library of imported documents and saved web notes."}
           </p>
         </div>
 
@@ -695,26 +707,25 @@ export const MyKnowledge: React.FC = () => {
             <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? "animate-spin" : ""}`} />
           </button>
 
-          {indexingOverview && indexingOverview.failed_documents > 0 && (
+          {isDeveloperMode && indexingOverview && indexingOverview.failed_documents > 0 && (
             <button
               type="button"
               onClick={handleRetryFailed}
               disabled={isBatchIndexing || isImporting}
-              className="fluent-button text-xs py-1.5 px-3 text-[var(--status-danger)] hover:bg-[var(--status-danger)]/10"
+              className="fluent-button fluent-button-danger text-xs py-1.5 px-3"
               title="Retry indexing for failed documents"
             >
               <AlertTriangle className="w-3.5 h-3.5" />
-              <span>Retry Failed ({indexingOverview.failed_documents})</span>
               <span>Retry Failed Indexing ({indexingOverview.failed_documents})</span>
             </button>
           )}
 
-          {failedTaggingCount > 0 && (
+          {isDeveloperMode && failedTaggingCount > 0 && (
             <button
               type="button"
               onClick={handleRetryAllFailedTagging}
               disabled={isRetryingTagging}
-              className="fluent-button text-xs py-1.5 px-3 text-rose-400 hover:bg-rose-500/10"
+              className="fluent-button fluent-button-danger text-xs py-1.5 px-3"
               title="Retry tag extraction for failed documents"
             >
               {isRetryingTagging ? (
@@ -726,7 +737,7 @@ export const MyKnowledge: React.FC = () => {
             </button>
           )}
 
-          {documents.length > 0 && (
+          {isDeveloperMode && documents.length > 0 && (
             <button
               type="button"
               onClick={handleIndexAll}
@@ -827,522 +838,564 @@ export const MyKnowledge: React.FC = () => {
         ) : null}
       </div>
 
-      {/* Phase 3.3 Concept & Tag Filter Pills */}
+      {/* Phase 3.3 Collapsible Concept & Tag Filter Pills */}
       {allTags.length > 0 && (
-        <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-          <span className="text-[11px] text-[var(--text-tertiary)] flex items-center gap-1 font-medium mr-1">
-            <Filter className="w-3 h-3" />
-            <span>Filter by topic / concept:</span>
-          </span>
-          {allTags.map((tag) => {
-            const isSelected = selectedTagFilter?.toLowerCase() === tag.name.toLowerCase();
-            return (
-              <button
-                key={tag.id}
-                type="button"
-                onClick={() => setSelectedTagFilter(isSelected ? null : tag.name)}
-                className={`fluent-badge text-[11px] py-0.5 px-2.5 cursor-pointer transition-all ${isSelected
-                  ? "bg-[var(--accent-primary)] text-[var(--accent-foreground)] border-[var(--accent-primary)] font-semibold shadow-xs"
-                  : "hover:bg-[var(--bg-card-hover)] hover:border-[var(--border-strong)] text-[var(--text-secondary)]"
-                  }`}
-              >
-                <span>{tag.name}</span>
-              </button>
-            );
-          })}
-          {selectedTagFilter && (
-            <button
-              type="button"
-              onClick={() => setSelectedTagFilter(null)}
-              className="text-[11px] text-[var(--accent-primary)] hover:underline ml-2 cursor-pointer flex items-center gap-0.5"
-            >
-              <span>Clear filter</span>
-              <X className="w-3 h-3" />
-            </button>
-          )}
-        </div>
-      )}
-
-      {/* Main Content Stage */}
-      {isLoading ? (
-        <div className="fluent-card p-12 flex flex-col items-center justify-center text-center space-y-3">
-          <Loader2 className="w-6 h-6 animate-spin text-[var(--accent-primary)]" />
-          <span className="text-xs text-[var(--text-secondary)]">
-            Loading documents from SQLite...
-          </span>
-        </div>
-      ) : searchResults !== null ? (
-        /* Search Results View */
-        <div className="space-y-3">
-          <div className="flex items-center justify-between text-xs text-[var(--text-secondary)]">
-            <span>
-              Found <strong>{searchResults.length}</strong> matching document{searchResults.length !== 1 ? "s" : ""}
-            </span>
-            <button
-              type="button"
-              onClick={() => setSearchQuery("")}
-              className="text-[var(--accent-primary)] hover:underline text-[11px]"
-            >
-              Clear Search
-            </button>
-          </div>
-
-          {searchResults.length === 0 ? (
-            <div className="fluent-card p-12 text-center flex flex-col items-center justify-center space-y-2">
-              <Search className="w-8 h-8 text-[var(--text-tertiary)]" />
-              <h3 className="text-sm font-semibold text-[var(--text-primary)]">
-                No matching results found
-              </h3>
-              <p className="text-xs text-[var(--text-secondary)]">
-                No document filename or extracted text matches "{searchQuery}".
-              </p>
-            </div>
-          ) : (
-            <div className="space-y-2">
-              {searchResults.map((result) => {
-                const idxStatus = getDocIndexStatus(result.id);
-                return (
-                  <div
-                    key={result.id}
-                    className="fluent-card p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:border-[var(--border-strong)]"
-                  >
-                    <div className="flex items-start gap-3 min-w-0 flex-1">
-                      <div className="p-2 rounded-[var(--radius-md)] bg-[var(--bg-subtle)] border border-[var(--border-subtle)] shrink-0 mt-0.5">
-                        {renderFileIcon(result.file_type)}
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="text-xs font-semibold text-[var(--text-primary)] truncate">
-                            {result.filename}
-                          </span>
-                          <span className="fluent-badge text-[10px] uppercase font-mono">
-                            {result.file_type}
-                          </span>
-                          {renderIndexBadge(idxStatus)}
-                          <span className="text-[10px] text-[var(--text-tertiary)]">
-                            matched via {result.match_type}
-                          </span>
-                        </div>
-                        <p className="text-[11px] text-[var(--text-secondary)] mt-1 font-mono bg-[var(--bg-subtle)] p-2 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] leading-relaxed select-text">
-                          {result.snippet}
-                        </p>
-                        {documentTagsMap[result.id] && documentTagsMap[result.id].length > 0 && (
-                          <div className="flex flex-wrap items-center gap-1 mt-1.5">
-                            {documentTagsMap[result.id].map((t) => (
-                              <span
-                                key={t.tag_id}
-                                className={`fluent-badge text-[9px] py-0.5 px-1.5 flex items-center gap-0.5 ${t.is_ai_generated
-                                  ? "bg-[var(--accent-primary)]/10 text-[var(--accent-primary)] border-[var(--accent-primary)]/20"
-                                  : "bg-purple-500/10 text-purple-400 border-purple-500/20"
-                                  }`}
-                              >
-                                {t.is_ai_generated ? <Sparkles className="w-2 h-2" /> : <Tag className="w-2 h-2" />}
-                                <span>{t.name}</span>
-                              </span>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-2 shrink-0 sm:self-center">
-                      <button
-                        type="button"
-                        onClick={() => handlePreview(result.id)}
-                        className="fluent-button text-xs py-1 px-2.5"
-                        title="Preview extracted content"
-                      >
-                        <Eye className="w-3.5 h-3.5" />
-                        <span>Preview</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={(e) => openDeleteModal(result.id, result.filename, e.currentTarget)}
-                        disabled={deletingId === result.id}
-                        className="fluent-button text-xs py-1 px-2 text-[var(--status-danger)] hover:bg-[var(--status-danger)]/10"
-                        title="Delete document"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      ) : documents.length === 0 ? (
-        /* Empty State */
-        <div className="fluent-card p-12 text-center flex flex-col items-center justify-center space-y-4">
-          <div className="w-14 h-14 rounded-[var(--radius-xl)] bg-[var(--bg-subtle)] border border-[var(--border-default)] flex items-center justify-center text-[var(--accent-primary)] shadow-[var(--shadow-rest)]">
-            <Files className="w-7 h-7" />
-          </div>
-          <div className="space-y-1">
-            <h2 className="text-base font-semibold text-[var(--text-primary)]">
-              Your knowledge repository is empty
-            </h2>
-            <p className="text-xs text-[var(--text-secondary)] max-w-md mx-auto leading-relaxed">
-              Import PDF, Markdown (.md), or Plaintext (.txt) files to establish your local knowledge base.
-              Files are stored locally in SQLite with full text extraction and AI embeddings.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={handleImport}
-            disabled={isImporting}
-            className="fluent-button fluent-button-primary text-xs py-2 px-4"
-          >
-            <Plus className="w-4 h-4 mr-1.5" />
-            <span>Import Your First Documents</span>
-          </button>
-        </div>
-      ) : (
-        /* Documents Table / Card List */
-        <div className="space-y-2">
-          <div className="flex items-center justify-between text-xs text-[var(--text-secondary)] px-1">
-            <span>
-              {selectedTagFilter ? (
-                <>
-                  Showing <strong>{filteredDocuments.length}</strong> of <strong>{documents.length}</strong> document{documents.length !== 1 ? "s" : ""} tagged with{" "}
-                  <strong className="text-[var(--accent-primary)] font-semibold">"{selectedTagFilter}"</strong>
-                </>
-              ) : (
-                <>
-                  <strong>{documents.length}</strong> document{documents.length !== 1 ? "s" : ""} stored locally •{" "}
-                  <strong className="text-[var(--text-primary)]">
-                    {indexingOverview?.indexed_documents || 0}
-                  </strong>{" "}
-                  indexed for AI Q&A
-                </>
-              )}
-            </span>
-            <span className="text-[11px] text-[var(--text-tertiary)]">
-              Total: {formatBytes(documents.reduce((acc, d) => acc + d.file_size, 0))}
-            </span>
-          </div>
-
-          {
-            filteredDocuments.length === 0 ? (
-              <div className="fluent-card p-8 text-center space-y-2">
-                <Tag className="w-6 h-6 text-[var(--text-tertiary)] mx-auto" />
-                <p className="text-xs text-[var(--text-secondary)]">
-                  No documents matching tag "{selectedTagFilter}".
-                </p>
+            <div className="space-y-2 pt-0.5">
+              <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => setSelectedTagFilter(null)}
-                  className="fluent-button text-xs py-1 px-3 mx-auto"
+                  onClick={() => setIsTopicFilterExpanded((prev) => !prev)}
+                  aria-expanded={isTopicFilterExpanded}
+                  aria-controls="topic-concept-filter-list"
+                  className="fluent-button-subtle inline-flex items-center gap-1.5 px-2 py-1 rounded-[var(--radius-md)] text-[11px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                 >
-                  Clear tag filter
+                  {isTopicFilterExpanded ? (
+                    <ChevronDown className="w-3.5 h-3.5 text-[var(--text-tertiary)] shrink-0" />
+                  ) : (
+                    <ChevronRight className="w-3.5 h-3.5 text-[var(--text-tertiary)] shrink-0" />
+                  )}
+                  <Filter className="w-3 h-3 shrink-0" />
+                  <span>Filter by topic / concept</span>
+                  <span className="fluent-badge text-[10px] py-0 px-1.5 ml-0.5">
+                    {allTags.length}
+                  </span>
+                </button>
+
+                {selectedTagFilter && (
+                  <div className="flex items-center gap-1.5">
+                    {!isTopicFilterExpanded && (
+                      <span className="fluent-badge bg-[var(--accent-primary)] text-[var(--accent-foreground)] border-[var(--accent-primary)] text-[11px] py-0.5 px-2.5 font-semibold">
+                        {selectedTagFilter}
+                      </span>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setSelectedTagFilter(null)}
+                      className="text-[11px] text-[var(--accent-primary)] hover:underline cursor-pointer flex items-center gap-0.5"
+                    >
+                      <span>Clear filter</span>
+                      <X className="w-3 h-3" />
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {isTopicFilterExpanded && (
+                <div
+                  id="topic-concept-filter-list"
+                  className="flex flex-wrap items-center gap-1.5 pl-1 pt-0.5 transition-all duration-150 ease-[var(--ease-fluent)]"
+                >
+                  {allTags.map((tag) => {
+                    const isSelected = selectedTagFilter?.toLowerCase() === tag.name.toLowerCase();
+                    return (
+                      <button
+                        key={tag.id}
+                        type="button"
+                        onClick={() => setSelectedTagFilter(isSelected ? null : tag.name)}
+                        className={`fluent-badge text-[11px] py-0.5 px-2.5 cursor-pointer transition-all ${isSelected
+                            ? "bg-[var(--accent-primary)] text-[var(--accent-foreground)] border-[var(--accent-primary)] font-semibold shadow-xs"
+                            : "hover:bg-[var(--bg-card-hover)] hover:border-[var(--border-strong)] text-[var(--text-secondary)]"
+                          }`}
+                      >
+                        <span>{tag.name}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Main Content Stage */}
+          {isLoading ? (
+            <div className="fluent-card p-12 flex flex-col items-center justify-center text-center space-y-3">
+              <Loader2 className="w-6 h-6 animate-spin text-[var(--accent-primary)]" />
+              <span className="text-xs text-[var(--text-secondary)]">
+                Loading documents from SQLite...
+              </span>
+            </div>
+          ) : searchResults !== null ? (
+            /* Search Results View */
+            <div className="space-y-3">
+              <div className="flex items-center justify-between text-xs text-[var(--text-secondary)]">
+                <span>
+                  Found <strong>{searchResults.length}</strong> matching document{searchResults.length !== 1 ? "s" : ""}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery("")}
+                  className="text-[var(--accent-primary)] hover:underline text-[11px]"
+                >
+                  Clear Search
                 </button>
               </div>
-            ) : (
-              <div className="fluent-card divide-y divide-[var(--border-subtle)] overflow-hidden">
-                {filteredDocuments.map((doc) => {
-                  const idxStatus = getDocIndexStatus(doc.id);
-                  const isThisIndexing = indexingDocId === doc.id;
-                  const isThisRetagging = isRetaggingDocId === doc.id;
-                  const docTags = documentTagsMap[doc.id] || [];
-                  const docTagStatus = taggingStatusMap[doc.id];
 
-                  return (
-                    <div
-                      key={doc.id}
-                      className="p-3.5 flex flex-col sm:flex-row sm:items-start justify-between gap-3 hover:bg-[var(--bg-card-hover)] transition-colors"
-                    >
-                      <div className="flex items-start gap-3 min-w-0 flex-1">
-                        <div className="p-2 rounded-[var(--radius-md)] bg-[var(--bg-subtle)] border border-[var(--border-subtle)] shrink-0 mt-0.5">
-                          {renderFileIcon(doc.file_type)}
+              {searchResults.length === 0 ? (
+                <div className="fluent-card p-12 text-center flex flex-col items-center justify-center space-y-2">
+                  <Search className="w-8 h-8 text-[var(--text-tertiary)]" />
+                  <h3 className="text-sm font-semibold text-[var(--text-primary)]">
+                    No matching results found
+                  </h3>
+                  <p className="text-xs text-[var(--text-secondary)]">
+                    No document filename or extracted text matches "{searchQuery}".
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  {searchResults.map((result) => {
+                    const idxStatus = getDocIndexStatus(result.id);
+                    return (
+                      <div
+                        key={result.id}
+                        className="fluent-card p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:border-[var(--border-strong)]"
+                      >
+                        <div className="flex items-start gap-3 min-w-0 flex-1">
+                          <div className="p-2 rounded-[var(--radius-md)] bg-[var(--bg-subtle)] border border-[var(--border-subtle)] shrink-0 mt-0.5">
+                            {renderFileIcon(result.file_type)}
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="text-xs font-semibold text-[var(--text-primary)] truncate">
+                                {result.filename}
+                              </span>
+                              <span className="fluent-badge text-[10px] uppercase font-mono">
+                                {result.file_type}
+                              </span>
+                              {renderIndexBadge(idxStatus)}
+                              <span className="text-[10px] text-[var(--text-tertiary)]">
+                                matched via {result.match_type}
+                              </span>
+                            </div>
+                            <p className="text-[11px] text-[var(--text-secondary)] mt-1 font-mono bg-[var(--bg-subtle)] p-2 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] leading-relaxed select-text">
+                              {result.snippet}
+                            </p>
+                            {documentTagsMap[result.id] && documentTagsMap[result.id].length > 0 && (
+                              <div className="flex flex-wrap items-center gap-1 mt-1.5">
+                                {documentTagsMap[result.id].map((t) => (
+                                  <span
+                                    key={t.tag_id}
+                                    className={`fluent-badge text-[9px] py-0.5 px-1.5 flex items-center gap-0.5 ${t.is_ai_generated
+                                      ? "bg-[var(--accent-primary)]/10 text-[var(--accent-primary)] border-[var(--accent-primary)]/20"
+                                      : "bg-purple-500/10 text-purple-400 border-purple-500/20"
+                                      }`}
+                                  >
+                                    {t.is_ai_generated ? <Sparkles className="w-2 h-2" /> : <Tag className="w-2 h-2" />}
+                                    <span>{t.name}</span>
+                                  </span>
+                                ))}
+                              </div>
+                            )}
+                          </div>
                         </div>
-                        <div className="min-w-0 flex-1 space-y-1">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <span className="text-xs font-semibold text-[var(--text-primary)] truncate">
-                              {doc.filename}
-                            </span>
-                            <span className="fluent-badge text-[10px] uppercase font-mono">
-                              {doc.file_type}
-                            </span>
-                            {renderIndexBadge(idxStatus)}
-                          </div>
-                          <div className="flex items-center gap-2 text-[11px] text-[var(--text-tertiary)]">
-                            <span>{formatBytes(doc.file_size)}</span>
-                            <span>•</span>
-                            <span>{doc.text_length.toLocaleString()} chars</span>
-                            <span>•</span>
-                            <span>Imported {new Date(doc.imported_at).toLocaleDateString()}</span>
-                          </div>
 
-                          {/* Phase 3.3 Document Tags Area */}
-                          <div className="flex flex-wrap items-center gap-1.5 pt-1.5">
-                            <Tag className="w-3 h-3 text-[var(--text-tertiary)] shrink-0" />
+                        <div className="flex items-center gap-2 shrink-0 sm:self-center">
+                          <button
+                            type="button"
+                            onClick={() => handlePreview(result.id)}
+                            className="fluent-button text-xs py-1 px-2.5"
+                            title="Preview extracted content"
+                          >
+                            <Eye className="w-3.5 h-3.5" />
+                            <span>Preview</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={(e) => openDeleteModal(result.id, result.filename, e.currentTarget)}
+                            disabled={deletingId === result.id}
+                            className="fluent-button text-xs py-1 px-2 text-[var(--status-danger)] hover:bg-[var(--status-danger)]/10"
+                            title="Delete document"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          ) : documents.length === 0 ? (
+            /* Empty State */
+            <div className="fluent-card p-12 text-center flex flex-col items-center justify-center space-y-4">
+              <div className="w-14 h-14 rounded-[var(--radius-xl)] bg-[var(--bg-subtle)] border border-[var(--border-default)] flex items-center justify-center text-[var(--accent-primary)] shadow-[var(--shadow-rest)]">
+                <Files className="w-7 h-7" />
+              </div>
+              <div className="space-y-1">
+                <h2 className="text-base font-semibold text-[var(--text-primary)]">
+                  Your knowledge repository is empty
+                </h2>
+                <p className="text-xs text-[var(--text-secondary)] max-w-md mx-auto leading-relaxed">
+                  Import PDF, Markdown (.md), or Plaintext (.txt) files to establish your local knowledge base.
+                  Files are stored locally in SQLite with full text extraction and AI embeddings.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={handleImport}
+                disabled={isImporting}
+                className="fluent-button fluent-button-primary text-xs py-2 px-4"
+              >
+                <Plus className="w-4 h-4 mr-1.5" />
+                <span>Import Your First Documents</span>
+              </button>
+            </div>
+          ) : (
+            /* Documents Table / Card List */
+            <div className="space-y-2">
+              <div className="flex items-center justify-between text-xs text-[var(--text-secondary)] px-1">
+                <span>
+                  {selectedTagFilter ? (
+                    <>
+                      Showing <strong>{filteredDocuments.length}</strong> of <strong>{documents.length}</strong> document{documents.length !== 1 ? "s" : ""} tagged with{" "}
+                      <strong className="text-[var(--accent-primary)] font-semibold">"{selectedTagFilter}"</strong>
+                    </>
+                  ) : (
+                    <>
+                      <strong>{documents.length}</strong> document{documents.length !== 1 ? "s" : ""} stored locally •{" "}
+                      <strong className="text-[var(--text-primary)]">
+                        {indexingOverview?.indexed_documents || 0}
+                      </strong>{" "}
+                      indexed for AI Q&A
+                    </>
+                  )}
+                </span>
+                <span className="text-[11px] text-[var(--text-tertiary)]">
+                  Total: {formatBytes(documents.reduce((acc, d) => acc + d.file_size, 0))}
+                </span>
+              </div>
 
-                            {/* Render Extracted Tags */}
-                            {docTags.map((tag) => (
-                              <span
-                                key={tag.tag_id}
-                                className={`fluent-badge text-[10px] py-0.5 px-2 flex items-center gap-1 group transition-colors ${tag.is_ai_generated
-                                  ? "bg-[var(--accent-primary)]/10 text-[var(--accent-primary)] border-[var(--accent-primary)]/30"
-                                  : "bg-purple-500/10 text-purple-400 border-purple-500/30"
-                                  }`}
-                                title={
-                                  tag.is_ai_generated
-                                    ? `AI Tag (Confidence: ${(tag.confidence * 100).toFixed(0)}%)${tag.evidence ? ` • Evidence: "${tag.evidence}"` : ""
-                                    }`
-                                    : "Manual User Tag"
-                                }
-                              >
-                                {tag.is_ai_generated ? (
-                                  <Sparkles className="w-2.5 h-2.5 shrink-0" />
-                                ) : (
-                                  <Tag className="w-2.5 h-2.5 shrink-0" />
+              {
+                filteredDocuments.length === 0 ? (
+                  <div className="fluent-card p-8 text-center space-y-2">
+                    <Tag className="w-6 h-6 text-[var(--text-tertiary)] mx-auto" />
+                    <p className="text-xs text-[var(--text-secondary)]">
+                      No documents matching tag "{selectedTagFilter}".
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedTagFilter(null)}
+                      className="fluent-button text-xs py-1 px-3 mx-auto"
+                    >
+                      Clear tag filter
+                    </button>
+                  </div>
+                ) : (
+                  <div className="fluent-card divide-y divide-[var(--border-subtle)] overflow-hidden">
+                    {filteredDocuments.map((doc) => {
+                      const idxStatus = getDocIndexStatus(doc.id);
+                      const isThisIndexing = indexingDocId === doc.id;
+                      const isThisRetagging = isRetaggingDocId === doc.id;
+                      const docTags = documentTagsMap[doc.id] || [];
+                      const docTagStatus = taggingStatusMap[doc.id];
+
+                      return (
+                        <div
+                          key={doc.id}
+                          className="p-3.5 flex flex-col sm:flex-row sm:items-start justify-between gap-3 hover:bg-[var(--bg-card-hover)] transition-colors"
+                        >
+                          <div className="flex items-start gap-3 min-w-0 flex-1">
+                            <div className="p-2 rounded-[var(--radius-md)] bg-[var(--bg-subtle)] border border-[var(--border-subtle)] shrink-0 mt-0.5">
+                              {renderFileIcon(doc.file_type)}
+                            </div>
+                            <div className="min-w-0 flex-1 space-y-1">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span className="text-xs font-semibold text-[var(--text-primary)] truncate">
+                                  {doc.filename}
+                                </span>
+                                <span className="fluent-badge text-[10px] uppercase font-mono">
+                                  {doc.file_type}
+                                </span>
+                                {isDeveloperMode && renderIndexBadge(idxStatus)}
+                              </div>
+                              <div className="flex flex-wrap items-center gap-2 text-[11px] text-[var(--text-tertiary)]">
+                                <span>{formatBytes(doc.file_size)}</span>
+                                {isDeveloperMode && (
+                                  <>
+                                    <span>•</span>
+                                    <span>{doc.text_length.toLocaleString()} chars</span>
+                                    <span>•</span>
+                                    <span className="font-mono text-[10px]">ID: {doc.id.slice(0, 8)}</span>
+                                  </>
                                 )}
-                                <span
-                                  className="cursor-pointer hover:underline font-medium"
-                                  onClick={() =>
-                                    setSelectedTagFilter(
-                                      selectedTagFilter?.toLowerCase() === tag.name.toLowerCase()
-                                        ? null
-                                        : tag.name
-                                    )
-                                  }
-                                >
-                                  {tag.name}
-                                </span>
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    handleRemoveTag(doc.id, tag.tag_id);
-                                  }}
-                                  className="opacity-40 group-hover:opacity-100 hover:text-[var(--status-danger)] cursor-pointer ml-0.5"
-                                  title={`Remove tag "${tag.name}"`}
-                                >
-                                  <X className="w-2.5 h-2.5" />
-                                </button>
-                              </span>
-                            ))}
+                                <span>•</span>
+                                <span>Imported {new Date(doc.imported_at).toLocaleDateString()}</span>
+                              </div>
 
-                            {/* Tagging Status Badges (Pending, In Progress, Failed, Awaiting Key) */}
-                            {docTagStatus?.status === "tagging" || isThisRetagging ? (
-                              <span className="fluent-badge text-[10px] py-0.5 px-2 bg-blue-500/10 text-blue-400 border-blue-500/30 flex items-center gap-1">
-                                <Loader2 className="w-2.5 h-2.5 animate-spin shrink-0" />
-                                <span>Tagging in progress...</span>
-                              </span>
-                            ) : docTagStatus?.status === "pending" ? (
-                              <span className="fluent-badge text-[10px] py-0.5 px-2 bg-amber-500/10 text-amber-400 border-amber-500/30 flex items-center gap-1">
-                                <Clock className="w-2.5 h-2.5 shrink-0" />
-                                <span>Pending tagging</span>
-                              </span>
-                            ) : docTagStatus?.retry_state === "retry_wait" ? (
-                              <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
-                                <span
-                                  className="fluent-badge text-[10px] py-0.5 px-2 bg-amber-500/10 text-amber-400 border-amber-500/30 flex items-center gap-1"
-                                  title={`Tagging transient failure: ${docTagStatus.error_message || docTagStatus.last_error || "Error"}. Auto-retry #${docTagStatus.attempt_count}${docTagStatus.next_retry_at ? ` at ${new Date(docTagStatus.next_retry_at).toLocaleTimeString()}` : ""}`}
-                                >
-                                  <Clock className="w-2.5 h-2.5 animate-pulse shrink-0" />
-                                  <span>Tag Retry Wait (#{docTagStatus.attempt_count})</span>
-                                </span>
-                                <button
-                                  type="button"
-                                  onClick={() => handleRetryTagging(doc.id)}
-                                  className="text-[10px] text-[var(--accent-primary)] hover:underline cursor-pointer"
-                                  title="Force immediate tag extraction"
-                                >
-                                  Retry Now
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => handleCancelTaggingRetry(doc.id)}
-                                  className="text-[10px] text-[var(--text-tertiary)] hover:text-[var(--status-danger)] cursor-pointer"
-                                  title="Stop automatic retries"
-                                >
-                                  <X className="w-2.5 h-2.5" />
-                                </button>
-                              </div>
-                            ) : docTagStatus?.retry_state === "paused" ? (
-                              <span className="fluent-badge text-[10px] py-0.5 px-2 bg-amber-500/10 text-amber-500 border-amber-500/30 flex items-center gap-1">
-                                <Clock className="w-2.5 h-2.5 shrink-0" />
-                                <span>Tagging Paused</span>
-                              </span>
-                            ) : docTagStatus?.retry_state === "cancelled" ? (
-                              <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
-                                <span className="fluent-badge text-[10px] py-0.5 px-1.5 bg-[var(--bg-subtle)] text-[var(--text-tertiary)] border-[var(--border-subtle)]">
-                                  Tag Retry Stopped
-                                </span>
-                                <button
-                                  type="button"
-                                  onClick={() => handleRetryTagging(doc.id)}
-                                  className="text-[10px] text-[var(--accent-primary)] hover:underline cursor-pointer"
-                                >
-                                  Resume
-                                </button>
-                              </div>
-                            ) : docTagStatus?.status === "awaiting_key" ? (
-                              <span
-                                className="fluent-badge text-[10px] py-0.5 px-2 bg-amber-500/10 text-amber-500 border-amber-500/30 flex items-center gap-1"
-                                title="Configure Gemini API Key in Settings to extract tags"
-                              >
-                                <Key className="w-2.5 h-2.5 shrink-0" />
-                                <span>Awaiting AI key</span>
-                              </span>
-                            ) : docTagStatus?.status === "failed" ? (
-                              <div className="flex items-center gap-1">
-                                <span
-                                  className="fluent-badge text-[10px] py-0.5 px-2 bg-rose-500/10 text-rose-400 border-rose-500/30 flex items-center gap-1"
-                                  title={docTagStatus.error_message || docTagStatus.last_error || "Tagging failed"}
-                                >
-                                  <AlertTriangle className="w-2.5 h-2.5 shrink-0" />
-                                  <span>Tagging failed</span>
-                                </span>
-                                <button
-                                  type="button"
-                                  onClick={() => handleRetryTagging(doc.id)}
-                                  className="fluent-badge text-[10px] py-0.5 px-1.5 text-[var(--accent-primary)] hover:bg-[var(--accent-primary)]/10 cursor-pointer flex items-center gap-0.5"
-                                  title="Retry tag extraction"
-                                >
-                                  <RotateCcw className="w-2.5 h-2.5 shrink-0" />
-                                  <span>Retry</span>
-                                </button>
-                              </div>
-                            ) : docTags.length === 0 ? (
-                              <span className="text-[10px] text-[var(--text-tertiary)] italic mr-1">
-                                No tags extracted
-                              </span>
-                            ) : null}
+                              {/* Phase 3.3 Document Tags Area */}
+                              <div className="flex flex-wrap items-center gap-1.5 pt-1.5">
+                                <Tag className="w-3 h-3 text-[var(--text-tertiary)] shrink-0" />
 
-                            {/* Inline Add Manual Tag */}
-                            {activeTagInputDocId === doc.id ? (
-                              <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
-                                <input
-                                  type="text"
-                                  value={manualTagInput}
-                                  onChange={(e) => setManualTagInput(e.target.value)}
-                                  onKeyDown={(e) => {
-                                    if (e.key === "Enter") handleAddManualTag(doc.id);
-                                    if (e.key === "Escape") setActiveTagInputDocId(null);
-                                  }}
-                                  placeholder="Tag name..."
-                                  className="fluent-input text-[10px] py-0.5 px-1.5 w-24 h-5.5"
-                                  autoFocus
-                                />
-                                <button
-                                  type="button"
-                                  onClick={() => handleAddManualTag(doc.id)}
-                                  className="fluent-button p-1 text-[10px] h-5.5"
-                                  title="Add tag"
-                                >
-                                  <Plus className="w-2.5 h-2.5" />
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => setActiveTagInputDocId(null)}
-                                  className="p-0.5 text-[var(--text-tertiary)] hover:text-[var(--text-primary)] cursor-pointer"
-                                  title="Cancel"
-                                >
-                                  <X className="w-2.5 h-2.5" />
-                                </button>
+                                {/* Render Extracted Tags */}
+                                {docTags.map((tag) => (
+                                  <span
+                                    key={tag.tag_id}
+                                    className={`fluent-badge text-[10px] py-0.5 px-2 flex items-center gap-1 group transition-colors ${tag.is_ai_generated
+                                      ? "bg-[var(--accent-primary)]/10 text-[var(--accent-primary)] border-[var(--accent-primary)]/30"
+                                      : "bg-purple-500/10 text-purple-400 border-purple-500/30"
+                                      }`}
+                                    title={
+                                      tag.is_ai_generated
+                                        ? `AI Tag (Confidence: ${(tag.confidence * 100).toFixed(0)}%)${tag.evidence ? ` • Evidence: "${tag.evidence}"` : ""
+                                        }`
+                                        : "Manual User Tag"
+                                    }
+                                  >
+                                    {tag.is_ai_generated ? (
+                                      <Sparkles className="w-2.5 h-2.5 shrink-0" />
+                                    ) : (
+                                      <Tag className="w-2.5 h-2.5 shrink-0" />
+                                    )}
+                                    <span
+                                      className="cursor-pointer hover:underline font-medium"
+                                      onClick={() =>
+                                        setSelectedTagFilter(
+                                          selectedTagFilter?.toLowerCase() === tag.name.toLowerCase()
+                                            ? null
+                                            : tag.name
+                                        )
+                                      }
+                                    >
+                                      {tag.name}
+                                    </span>
+                                    <button
+                                      type="button"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        handleRemoveTag(doc.id, tag.tag_id);
+                                      }}
+                                      className="opacity-40 group-hover:opacity-100 hover:text-[var(--status-danger)] cursor-pointer ml-0.5"
+                                      title={`Remove tag "${tag.name}"`}
+                                    >
+                                      <X className="w-2.5 h-2.5" />
+                                    </button>
+                                  </span>
+                                ))}
+
+                                {/* Tagging Status Badges (Developer Mode) */}
+                                {isDeveloperMode && (docTagStatus?.status === "tagging" || isThisRetagging ? (
+                                  <span className="fluent-badge fluent-badge-info text-[10px] py-0.5 px-2">
+                                    <Loader2 className="w-2.5 h-2.5 animate-spin shrink-0" />
+                                    <span>Tagging in progress...</span>
+                                  </span>
+                                ) : docTagStatus?.status === "pending" ? (
+                                  <span className="fluent-badge fluent-badge-warning text-[10px] py-0.5 px-2">
+                                    <Clock className="w-2.5 h-2.5 shrink-0" />
+                                    <span>Pending tagging</span>
+                                  </span>
+                                ) : docTagStatus?.retry_state === "retry_wait" ? (
+                                  <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
+                                    <span
+                                      className="fluent-badge fluent-badge-warning text-[10px] py-0.5 px-2"
+                                      title={`Tagging transient failure: ${docTagStatus.error_message || docTagStatus.last_error || "Error"}. Auto-retry #${docTagStatus.attempt_count}${docTagStatus.next_retry_at ? ` at ${new Date(docTagStatus.next_retry_at).toLocaleTimeString()}` : ""}`}
+                                    >
+                                      <Clock className="w-2.5 h-2.5 animate-pulse shrink-0" />
+                                      <span>Tag Retry Wait (#{docTagStatus.attempt_count})</span>
+                                    </span>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleRetryTagging(doc.id)}
+                                      className="text-[10px] text-[var(--accent-primary)] hover:underline cursor-pointer"
+                                      title="Force immediate tag extraction"
+                                    >
+                                      Retry Now
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleCancelTaggingRetry(doc.id)}
+                                      className="text-[10px] text-[var(--text-tertiary)] hover:text-[var(--status-danger)] cursor-pointer"
+                                      title="Stop automatic retries"
+                                    >
+                                      <X className="w-2.5 h-2.5" />
+                                    </button>
+                                  </div>
+                                ) : docTagStatus?.retry_state === "paused" ? (
+                                  <span className="fluent-badge fluent-badge-warning text-[10px] py-0.5 px-2">
+                                    <Clock className="w-2.5 h-2.5 shrink-0" />
+                                    <span>Tagging Paused</span>
+                                  </span>
+                                ) : docTagStatus?.retry_state === "cancelled" ? (
+                                  <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
+                                    <span className="fluent-badge text-[10px] py-0.5 px-1.5 bg-[var(--bg-subtle)] text-[var(--text-tertiary)] border-[var(--border-subtle)]">
+                                      Tag Retry Stopped
+                                    </span>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleRetryTagging(doc.id)}
+                                      className="text-[10px] text-[var(--accent-primary)] hover:underline cursor-pointer"
+                                    >
+                                      Resume
+                                    </button>
+                                  </div>
+                                ) : docTagStatus?.status === "awaiting_key" ? (
+                                  <span
+                                    className="fluent-badge fluent-badge-warning text-[10px] py-0.5 px-2"
+                                    title="Configure Gemini API Key in Settings to extract tags"
+                                  >
+                                    <Key className="w-2.5 h-2.5 shrink-0" />
+                                    <span>Awaiting AI key</span>
+                                  </span>
+                                ) : docTagStatus?.status === "failed" ? (
+                                  <div className="flex items-center gap-1">
+                                    <span
+                                      className="fluent-badge fluent-badge-danger text-[10px] py-0.5 px-2"
+                                      title={docTagStatus.error_message || docTagStatus.last_error || "Tagging failed"}
+                                    >
+                                      <AlertTriangle className="w-2.5 h-2.5 shrink-0" />
+                                      <span>Tagging failed</span>
+                                    </span>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleRetryTagging(doc.id)}
+                                      className="fluent-badge text-[10px] py-0.5 px-1.5 text-[var(--accent-primary)] hover:bg-[var(--accent-subtle)] cursor-pointer flex items-center gap-0.5"
+                                      title="Retry tag extraction"
+                                    >
+                                      <RotateCcw className="w-2.5 h-2.5 shrink-0" />
+                                      <span>Retry</span>
+                                    </button>
+                                  </div>
+                                ) : docTags.length === 0 ? (
+                                  <span className="text-[10px] text-[var(--text-tertiary)] italic mr-1">
+                                    No tags extracted
+                                  </span>
+                                ) : null)}
+
+                                {/* Inline Add Manual Tag */}
+                                {activeTagInputDocId === doc.id ? (
+                                  <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
+                                    <input
+                                      type="text"
+                                      value={manualTagInput}
+                                      onChange={(e) => setManualTagInput(e.target.value)}
+                                      onKeyDown={(e) => {
+                                        if (e.key === "Enter") handleAddManualTag(doc.id);
+                                        if (e.key === "Escape") setActiveTagInputDocId(null);
+                                      }}
+                                      placeholder="Tag name..."
+                                      className="fluent-input text-[10px] py-0.5 px-1.5 w-24 h-5.5"
+                                      autoFocus
+                                    />
+                                    <button
+                                      type="button"
+                                      onClick={() => handleAddManualTag(doc.id)}
+                                      className="fluent-button p-1 text-[10px] h-5.5"
+                                      title="Add tag"
+                                    >
+                                      <Plus className="w-2.5 h-2.5" />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => setActiveTagInputDocId(null)}
+                                      className="p-0.5 text-[var(--text-tertiary)] hover:text-[var(--text-primary)] cursor-pointer"
+                                      title="Cancel"
+                                    >
+                                      <X className="w-2.5 h-2.5" />
+                                    </button>
+                                  </div>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setActiveTagInputDocId(doc.id);
+                                      setManualTagInput("");
+                                    }}
+                                    className="fluent-badge text-[10px] py-0.5 px-1.5 border-dashed border-[var(--border-default)] text-[var(--text-tertiary)] hover:text-[var(--text-primary)] hover:border-[var(--accent-primary)] transition-colors cursor-pointer"
+                                    title="Add manual tag"
+                                  >
+                                    <Plus className="w-2.5 h-2.5 inline mr-0.5" />
+                                    Tag
+                                  </button>
+                                )}
+
+                                {/* Re-tag AI Button (Developer Mode) */}
+                                {isDeveloperMode && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleRetag(doc.id, doc.filename)}
+                                    disabled={isThisRetagging}
+                                    className="fluent-badge text-[10px] py-0.5 px-1.5 bg-transparent border-transparent text-[var(--text-tertiary)] hover:text-[var(--accent-primary)] transition-colors cursor-pointer ml-0.5"
+                                    title="Re-extract AI tags for this document"
+                                  >
+                                    {isThisRetagging ? (
+                                      <Loader2 className="w-2.5 h-2.5 animate-spin inline mr-0.5" />
+                                    ) : (
+                                      <Sparkles className="w-2.5 h-2.5 inline mr-0.5 text-[var(--accent-primary)]" />
+                                    )}
+                                    Extract Tags
+                                  </button>
+                                )}
                               </div>
-                            ) : (
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-2 shrink-0 sm:self-center">
+                            {isDeveloperMode && (
                               <button
                                 type="button"
-                                onClick={() => {
-                                  setActiveTagInputDocId(doc.id);
-                                  setManualTagInput("");
-                                }}
-                                className="fluent-badge text-[10px] py-0.5 px-1.5 border-dashed border-[var(--border-default)] text-[var(--text-tertiary)] hover:text-[var(--text-primary)] hover:border-[var(--accent-primary)] transition-colors cursor-pointer"
-                                title="Add manual tag"
+                                onClick={() => handleIndexSingle(doc.id, doc.filename)}
+                                disabled={isThisIndexing || isBatchIndexing}
+                                className="fluent-button text-xs py-1 px-2.5"
+                                title={idxStatus?.is_indexed ? "Reindex document chunks & embeddings" : "Index document for AI Q&A"}
                               >
-                                <Plus className="w-2.5 h-2.5 inline mr-0.5" />
-                                Tag
+                                {isThisIndexing ? (
+                                  <Loader2 className="w-3.5 h-3.5 animate-spin text-[var(--accent-primary)]" />
+                                ) : (
+                                  <Sparkles className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
+                                )}
+                                <span>{idxStatus?.is_indexed ? "Reindex" : "Index"}</span>
                               </button>
                             )}
 
-                            {/* Re-tag AI Button */}
                             <button
                               type="button"
-                              onClick={() => handleRetag(doc.id, doc.filename)}
-                              disabled={isThisRetagging}
-                              className="fluent-badge text-[10px] py-0.5 px-1.5 bg-transparent border-transparent text-[var(--text-tertiary)] hover:text-[var(--accent-primary)] transition-colors cursor-pointer ml-0.5"
-                              title="Re-extract AI tags for this document"
+                              onClick={() => handlePreview(doc.id)}
+                              className="fluent-button text-xs py-1 px-2.5"
+                              title="Preview extracted content"
                             >
-                              {isThisRetagging ? (
-                                <Loader2 className="w-2.5 h-2.5 animate-spin inline mr-0.5" />
-                              ) : (
-                                <Sparkles className="w-2.5 h-2.5 inline mr-0.5 text-[var(--accent-primary)]" />
-                              )}
-                              Extract Tags
+                              <Eye className="w-3.5 h-3.5" />
+                              <span>Preview</span>
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={(e) => openDeleteModal(doc.id, doc.filename, e.currentTarget)}
+                              disabled={deletingId === doc.id || isThisIndexing}
+                              className="fluent-button text-xs py-1 px-2 text-[var(--status-danger)] hover:bg-[var(--status-danger)]/10"
+                              title="Delete document"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
                             </button>
                           </div>
                         </div>
-                      </div>
+                      );
+                    })}
+                  </div>
+                )}
+            </div>
+          )}
 
-                      <div className="flex items-center gap-2 shrink-0 sm:self-center">
-                        <button
-                          type="button"
-                          onClick={() => handleIndexSingle(doc.id, doc.filename)}
-                          disabled={isThisIndexing || isBatchIndexing}
-                          className="fluent-button text-xs py-1 px-2.5"
-                          title={idxStatus?.is_indexed ? "Reindex document chunks & embeddings" : "Index document for AI Q&A"}
-                        >
-                          {isThisIndexing ? (
-                            <Loader2 className="w-3.5 h-3.5 animate-spin text-[var(--accent-primary)]" />
-                          ) : (
-                            <Sparkles className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
-                          )}
-                          <span>{idxStatus?.is_indexed ? "Reindex" : "Index"}</span>
-                        </button>
+          {/* Modals */}
+          <DocumentPreviewModal
+            document={previewDoc}
+            isOpen={isPreviewOpen}
+            onClose={() => setIsPreviewOpen(false)}
+          />
 
-                        <button
-                          type="button"
-                          onClick={() => handlePreview(doc.id)}
-                          className="fluent-button text-xs py-1 px-2.5"
-                          title="Preview extracted content"
-                        >
-                          <Eye className="w-3.5 h-3.5" />
-                          <span>Preview</span>
-                        </button>
+          <DuplicateNoticeModal
+            duplicates={duplicates}
+            isOpen={isDuplicateModalOpen}
+            onClose={() => setIsDuplicateModalOpen(false)}
+          />
 
-                        <button
-                          type="button"
-                          onClick={(e) => openDeleteModal(doc.id, doc.filename, e.currentTarget)}
-                          disabled={deletingId === doc.id || isThisIndexing}
-                          className="fluent-button text-xs py-1 px-2 text-[var(--status-danger)] hover:bg-[var(--status-danger)]/10"
-                          title="Delete document"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
+          <DeleteConfirmModal
+            isOpen={Boolean(deleteTarget)}
+            filename={deleteTarget?.filename || ""}
+            onConfirm={handleConfirmDelete}
+            onCancel={closeDeleteModal}
+            isDeleting={Boolean(deletingId)}
+            error={deleteError}
+          />
         </div>
-      )}
-
-      {/* Modals */}
-      <DocumentPreviewModal
-        document={previewDoc}
-        isOpen={isPreviewOpen}
-        onClose={() => setIsPreviewOpen(false)}
-      />
-
-      <DuplicateNoticeModal
-        duplicates={duplicates}
-        isOpen={isDuplicateModalOpen}
-        onClose={() => setIsDuplicateModalOpen(false)}
-      />
-
-      <DeleteConfirmModal
-        isOpen={Boolean(deleteTarget)}
-        filename={deleteTarget?.filename || ""}
-        onConfirm={handleConfirmDelete}
-        onCancel={closeDeleteModal}
-        isDeleting={Boolean(deletingId)}
-        error={deleteError}
-      />
-    </div>
-  );
+      );
 };
 
-export default MyKnowledge;
+      export default MyKnowledge;

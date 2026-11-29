@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import type { TimelineEvent, PotentialConflict } from "@/types/graph";
 import { GraphService } from "@/services/graph/graphService";
+import { useDeveloperMode } from "@/hooks/useDeveloperMode";
 
 interface KnowledgeEvolutionModalProps {
   isOpen: boolean;
@@ -26,6 +27,7 @@ export const KnowledgeEvolutionModal: React.FC<KnowledgeEvolutionModalProps> = (
   onOpenDocument,
   onFocusConcept,
 }) => {
+  const { isDeveloperMode } = useDeveloperMode();
   const [activeTab, setActiveTab] = useState<"timeline" | "conflicts">("timeline");
   const [timelineEvents, setTimelineEvents] = useState<TimelineEvent[]>([]);
   const [conflicts, setConflicts] = useState<PotentialConflict[]>([]);
@@ -56,12 +58,19 @@ export const KnowledgeEvolutionModal: React.FC<KnowledgeEvolutionModalProps> = (
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
-      <div className="fluent-card w-full max-w-4xl max-h-[85vh] flex flex-col bg-[var(--bg-elevated)] border border-[var(--border-strong)] shadow-[var(--shadow-dialog)] overflow-hidden">
+    <div
+      role="dialog"
+      aria-modal="true"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[var(--bg-overlay)] backdrop-blur-xs"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div className="fluent-glass-modal w-full max-w-4xl max-h-[85vh] rounded-[var(--radius-xl)] flex flex-col overflow-hidden">
         {/* Header */}
         <div className="p-4 border-b border-[var(--border-subtle)] flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
+            <div className="w-8 h-8 rounded-[var(--radius-lg)] bg-[var(--status-success-subtle)] border border-[var(--border-default)] flex items-center justify-center text-[var(--status-success)]">
               <History className="w-4 h-4" />
             </div>
             <div>
@@ -69,9 +78,11 @@ export const KnowledgeEvolutionModal: React.FC<KnowledgeEvolutionModalProps> = (
                 <h2 className="text-sm font-semibold text-[var(--text-primary)]">
                   Knowledge Evolution & Conflict Analysis
                 </h2>
-                <span className="fluent-badge text-[10px] py-0.2 px-2 bg-emerald-500/10 text-emerald-400 font-mono">
-                  Phase 4.3 Provenance
-                </span>
+                {isDeveloperMode && (
+                  <span className="fluent-badge fluent-badge-success text-[10px] py-0 px-2 font-mono">
+                    Phase 4.3 Provenance
+                  </span>
+                )}
               </div>
               <p className="text-xs text-[var(--text-secondary)]">
                 Track historical knowledge growth, document contributions, and inspect diverging concept evidence.

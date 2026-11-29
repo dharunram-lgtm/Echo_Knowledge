@@ -7,6 +7,9 @@ import {
   type Edge,
 } from "@xyflow/react";
 import type { ConceptRelationshipRecord } from "@/types/graph";
+import { useDeveloperMode } from "@/hooks/useDeveloperMode";
+import { useTheme } from "@/hooks/useTheme";
+import { cn } from "@/utils";
 
 export interface RelationshipEdgeData extends Record<string, unknown> {
   relationship: ConceptRelationshipRecord;
@@ -16,58 +19,80 @@ export interface RelationshipEdgeData extends Record<string, unknown> {
 
 export type RelationshipEdgeType = Edge<RelationshipEdgeData, "relationshipEdge">;
 
-export const RELATIONSHIP_COLOR_MAP: Record<string, { stroke: string; bg: string; text: string; border: string }> = {
+  export function formatRelationshipLabel(relType: string): string {
+    return relType
+    .toLowerCase()
+  .split("_")
+  .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+  .join(" ");
+}
+
+export const RELATIONSHIP_COLOR_MAP: Record<
+  string,
+  { stroke: string; bg: string; text: string; lightText: string; border: string }
+> = {
   USES: {
-    stroke: "#4cc2ff",
-    bg: "rgba(76, 194, 255, 0.12)",
+    stroke: "#0284c7",
+    bg: "rgba(2, 132, 199, 0.14)",
     text: "#4cc2ff",
-    border: "rgba(76, 194, 255, 0.4)",
+    lightText: "#0369a1",
+    border: "rgba(2, 132, 199, 0.4)",
   },
   IS_A: {
-    stroke: "#6ccb5f",
-    bg: "rgba(108, 203, 95, 0.12)",
+    stroke: "#16a34a",
+    bg: "rgba(22, 163, 74, 0.14)",
     text: "#6ccb5f",
-    border: "rgba(108, 203, 95, 0.4)",
+    lightText: "#15803d",
+    border: "rgba(22, 163, 74, 0.4)",
   },
   PART_OF: {
-    stroke: "#94a3b8",
-    bg: "rgba(148, 163, 184, 0.12)",
+    stroke: "#64748b",
+    bg: "rgba(100, 116, 139, 0.14)",
     text: "#cbd5e1",
-    border: "rgba(148, 163, 184, 0.4)",
+    lightText: "#334155",
+    border: "rgba(100, 116, 139, 0.4)",
   },
   RELATED_TO: {
-    stroke: "#a1a1aa",
-    bg: "rgba(161, 161, 170, 0.12)",
+    stroke: "#71717a",
+    bg: "rgba(113, 113, 122, 0.14)",
     text: "#d4d4d8",
-    border: "rgba(161, 161, 170, 0.4)",
+    lightText: "#3f3f46",
+    border: "rgba(113, 113, 122, 0.4)",
   },
   IMPLEMENTS: {
-    stroke: "#2dd4bf",
-    bg: "rgba(45, 212, 191, 0.12)",
+    stroke: "#0d9488",
+    bg: "rgba(13, 148, 136, 0.14)",
     text: "#2dd4bf",
-    border: "rgba(45, 212, 191, 0.4)",
+    lightText: "#0f766e",
+    border: "rgba(13, 148, 136, 0.4)",
   },
   REQUIRES: {
-    stroke: "#f59e0b",
-    bg: "rgba(245, 158, 11, 0.12)",
+    stroke: "#d97706",
+    bg: "rgba(217, 119, 6, 0.14)",
     text: "#fbbf24",
-    border: "rgba(245, 158, 11, 0.4)",
+    lightText: "#b45309",
+    border: "rgba(217, 119, 6, 0.4)",
   },
   COMPARED_WITH: {
-    stroke: "#f43f5e",
-    bg: "rgba(244, 63, 94, 0.12)",
+    stroke: "#e11d48",
+    bg: "rgba(225, 29, 72, 0.14)",
     text: "#fda4af",
-    border: "rgba(244, 63, 94, 0.4)",
+    lightText: "#be123c",
+    border: "rgba(225, 29, 72, 0.4)",
   },
   INCLUDES: {
-    stroke: "#06b6d4",
-    bg: "rgba(6, 182, 212, 0.12)",
+    stroke: "#0891b2",
+    bg: "rgba(8, 145, 178, 0.14)",
     text: "#67e8f9",
-    border: "rgba(6, 182, 212, 0.4)",
+    lightText: "#0e7490",
+    border: "rgba(8, 145, 178, 0.4)",
   },
 };
 
 export const RelationshipEdge: React.FC<EdgeProps<RelationshipEdgeType>> = memo((props) => {
+  const { isDeveloperMode } = useDeveloperMode();
+  const { resolvedTheme } = useTheme();
+
   const {
     id,
     sourceX,
@@ -96,10 +121,11 @@ export const RelationshipEdge: React.FC<EdgeProps<RelationshipEdgeType>> = memo(
 
   const relType = relationship?.relationship_type || "RELATED_TO";
   const styling = RELATIONSHIP_COLOR_MAP[relType] || RELATIONSHIP_COLOR_MAP.RELATED_TO;
+  const isDark = resolvedTheme === "dark";
 
-  const strokeWidth = isSelected ? 3 : 1.75;
-  const strokeColor = isSelected ? "#ffffff" : styling.stroke;
-  const opacity = isDimmed ? 0.15 : isSelected ? 1 : 0.75;
+  const strokeWidth = isSelected ? 2.75 : 1.75;
+  const strokeColor = isSelected ? "var(--accent-primary)" : styling.stroke;
+  const opacity = isDimmed ? 0.15 : isSelected ? 1 : 0.78;
 
   return (
     <>
@@ -111,7 +137,7 @@ export const RelationshipEdge: React.FC<EdgeProps<RelationshipEdgeType>> = memo(
           stroke: strokeColor,
           strokeWidth,
           opacity,
-          transition: "stroke 0.2s, stroke-width 0.2s, opacity 0.2s",
+          transition: "stroke 0.15s, stroke-width 0.15s, opacity 0.15s",
         }}
       />
       {relationship && (
@@ -122,26 +148,38 @@ export const RelationshipEdge: React.FC<EdgeProps<RelationshipEdgeType>> = memo(
               transform: `translate(-50%, -50%) translate(${labelX}px,${labelY}px)`,
               pointerEvents: isDimmed ? "none" : "all",
               opacity,
-              transition: "opacity 0.2s, transform 0.2s",
+              transition: "opacity 0.15s, transform 0.15s",
             }}
             className="nodrag nopan"
           >
             <div
-              className={`fluent-badge text-[9px] font-semibold py-0.5 px-1.5 rounded-full border shadow-sm flex items-center gap-1 cursor-pointer select-none transition-all ${isSelected
-                  ? "bg-white text-black border-white ring-2 ring-white/50 scale-105 z-30"
-                  : "hover:scale-105 hover:border-[var(--border-strong)] z-10"
-                }`}
-              style={{
-                backgroundColor: isSelected ? "#ffffff" : styling.bg,
-                color: isSelected ? "#000000" : styling.text,
-                borderColor: isSelected ? "#ffffff" : styling.border,
-              }}
-              title={`${relType} (${(relationship.confidence * 100).toFixed(0)}% confidence)\n"${relationship.evidence}"`}
+              className={cn(
+                "fluent-badge text-[9px] font-semibold py-0.5 px-2 rounded-full border shadow-xs flex items-center gap-1 cursor-pointer select-none transition-all",
+                isSelected
+                  ? "bg-[var(--accent-primary)] text-[var(--accent-foreground)] border-[var(--accent-primary)] ring-2 ring-[var(--accent-subtle)] scale-105 z-30"
+                  : "hover:scale-105 hover:border-[var(--border-strong)] z-10",
+              )}
+              style={
+                isSelected
+                  ? undefined
+                  : {
+                    backgroundColor: isDark ? "rgba(24, 24, 28, 0.88)" : "rgba(255, 255, 255, 0.92)",
+                    color: isDark ? styling.text : styling.lightText,
+                    borderColor: styling.border,
+                  }
+              }
+              title={
+                isDeveloperMode
+                  ? `${relType} (${(relationship.confidence * 100).toFixed(0)}% confidence)\n"${relationship.evidence}"`
+                  : `${formatRelationshipLabel(relType)}\n"${relationship.evidence}"`
+              }
             >
-              <span>{relType}</span>
-              <span className="opacity-75 font-mono text-[8px]">
-                {(relationship.confidence * 100).toFixed(0)}%
-              </span>
+              <span>{isDeveloperMode ? relType : formatRelationshipLabel(relType)}</span>
+              {isDeveloperMode && (
+                <span className="opacity-75 font-mono text-[8px]">
+                  {(relationship.confidence * 100).toFixed(0)}%
+                </span>
+              )}
             </div>
           </div>
         </EdgeLabelRenderer>

@@ -39,6 +39,7 @@ import { CollectionService } from "@/services/collections/collectionService";
 import { DocumentService } from "@/services/documents/documentService";
 import { DocumentPreviewModal } from "@/components/documents/DocumentPreviewModal";
 import { DeleteConfirmModal } from "@/components/documents/DeleteConfirmModal";
+import { useDeveloperMode } from "@/hooks/useDeveloperMode";
 import type { CollectionRecord, CollectionDocumentRecord } from "@/types/collections";
 import type { DocumentRecord, DocumentSummary } from "@/types/documents";
 
@@ -106,10 +107,9 @@ const CollectionListItem: React.FC<CollectionListItemProps> = ({
     aria-current={isSelected ? "true" : undefined}
     className={`flex w-full items-center justify-between gap-2 rounded-[var(--radius-md)] px-3 py-2 text-left text-sm transition-colors duration-100
       focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]
-      ${
-        isSelected
-          ? "bg-[var(--accent-primary)]/15 font-medium text-[var(--text-primary)]"
-          : "text-[var(--text-secondary)] hover:bg-[var(--bg-active)] hover:text-[var(--text-primary)]"
+      ${isSelected
+        ? "bg-[var(--accent-primary)]/15 font-medium text-[var(--text-primary)]"
+        : "text-[var(--text-secondary)] hover:bg-[var(--bg-active)] hover:text-[var(--text-primary)]"
       }`}
   >
     <span className="flex min-w-0 items-center gap-2">
@@ -229,9 +229,8 @@ const DocumentRow: React.FC<DocumentRowProps> = ({
           aria-expanded={isMenuOpen}
           aria-label={`Actions for ${doc.filename}`}
           title="More actions"
-          className={`rounded p-1.5 text-[var(--text-secondary)] hover:bg-[var(--bg-active)] hover:text-[var(--text-primary)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)] transition-colors ${
-            isMenuOpen ? "bg-[var(--bg-active)] text-[var(--text-primary)]" : "opacity-80 group-hover:opacity-100"
-          }`}
+          className={`rounded p-1.5 text-[var(--text-secondary)] hover:bg-[var(--bg-active)] hover:text-[var(--text-primary)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)] transition-colors ${isMenuOpen ? "bg-[var(--bg-active)] text-[var(--text-primary)]" : "opacity-80 group-hover:opacity-100"
+            }`}
         >
           {isRemoving || isDeleting ? (
             <Loader2 className="h-4 w-4 animate-spin text-[var(--accent-primary)]" />
@@ -652,6 +651,9 @@ type Panel =
   | { kind: "deleteDocConfirm"; doc: CollectionDocumentRecord };
 
 export const Collections: React.FC = () => {
+  const { isDeveloperMode } = useDeveloperMode();
+  const [docTypeFilter, setDocTypeFilter] = useState<string>("all");
+
   // ── Collection list state ──────────────────────────────────────────────────
   const [collections, setCollections] = useState<CollectionRecord[] | null>(null);
   const [listError, setListError] = useState<string | null>(null);
@@ -743,7 +745,7 @@ export const Collections: React.FC = () => {
         if (disposed) fn();
         else unlisten = fn;
       })
-      .catch(() => {});
+      .catch(() => { });
 
     return () => {
       disposed = true;
@@ -929,7 +931,7 @@ export const Collections: React.FC = () => {
         {/* ── LEFT PANEL ── */}
         <aside
           aria-label="My Collections"
-          className="flex w-64 shrink-0 flex-col border-r border-[var(--border-subtle)] bg-[var(--bg-sidebar)]"
+          className="fluent-glass-shell flex w-64 shrink-0 flex-col border-r border-[var(--border-subtle)] bg-[var(--bg-sidebar)]"
         >
           {/* Header */}
           <div className="flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] px-4 py-3">
@@ -1082,18 +1084,39 @@ export const Collections: React.FC = () => {
                 ) : (
                   <>
                     <div className="min-w-0 flex-1">
-                      <h2 className="truncate text-base font-semibold text-[var(--text-primary)]">
-                        {selectedCollection.name}
-                      </h2>
+                      <div className="flex items-center gap-2">
+                        <h2 className="truncate text-base font-semibold text-[var(--text-primary)]">
+                          {selectedCollection.name}
+                        </h2>
+                        {isDeveloperMode && (
+                          <span className="fluent-badge fluent-badge-info text-[10px]">
+                            Developer
+                          </span>
+                        )}
+                      </div>
                       {selectedCollection.description && (
                         <p className="mt-0.5 text-sm text-[var(--text-secondary)]">
                           {selectedCollection.description}
                         </p>
                       )}
-                      <p className="mt-1.5 text-xs text-[var(--text-muted)]">
-                        {selectedCollection.document_count}{" "}
-                        {selectedCollection.document_count === 1 ? "document" : "documents"}
-                      </p>
+                      <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-[var(--text-tertiary)]">
+                        <span>
+                          {selectedCollection.document_count}{" "}
+                          {selectedCollection.document_count === 1 ? "document" : "documents"}
+                        </span>
+                        {isDeveloperMode && (
+                          <>
+                            <span>•</span>
+                            <span className="font-mono text-[10px]">
+                              ID: {selectedCollection.id.slice(0, 8)}
+                            </span>
+                            <span>•</span>
+                            <span className="text-[10px]">
+                              Updated {new Date(selectedCollection.updated_at).toLocaleDateString()}
+                            </span>
+                          </>
+                        )}
+                      </div>
                     </div>
                     <div className="flex shrink-0 items-center gap-1.5">
                       <button
@@ -1132,90 +1155,118 @@ export const Collections: React.FC = () => {
               </header>
 
               {/* Add documents toolbar */}
-              <div className="flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] px-6 py-2.5">
-                <p className="text-xs text-[var(--text-secondary)]">
-                  {isLoadingDocs
-                    ? "Loading documents…"
-                    : docsError
-                      ? "Failed to load documents."
-                      : `${(documents ?? []).length} document${(documents ?? []).length === 1 ? "" : "s"} in this collection`}
-                </p>
-                <button
-                  type="button"
-                  onClick={() => setPanel({ kind: "addDocuments" })}
-                  disabled={isLoadingDocs}
-                  className="fluent-button fluent-button-primary text-xs disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  <FilePlus2 className="h-3.5 w-3.5" />
-                  <span>Add documents</span>
-                </button>
-              </div>
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] px-6 py-2.5">
+                  <div className="flex items-center gap-3 flex-wrap">
+                    <p className="text-xs text-[var(--text-secondary)]">
+                      {isLoadingDocs
+                        ? "Loading documents…"
+                        : docsError
+                          ? "Failed to load documents."
+                          : `${(documents ?? []).length} document${(documents ?? []).length === 1 ? "" : "s"} in this collection`}
+                    </p>
+                    {isDeveloperMode && !isLoadingDocs && (documents ?? []).length > 0 && (
+                      <div className="flex items-center gap-1">
+                        {["all", "pdf", "md", "txt"].map((ft) => (
+                          <button
+                            key={ft}
+                            type="button"
+                            onClick={() => setDocTypeFilter(ft)}
+                            className={`px-2 py-0.5 rounded-[var(--radius-sm)] text-[10px] font-mono uppercase cursor-pointer transition-colors ${docTypeFilter === ft
+                                ? "bg-[var(--accent-subtle)] text-[var(--accent-primary)] font-semibold"
+                                : "text-[var(--text-tertiary)] hover:bg-[var(--bg-active)]"
+                              }`}
+                          >
+                            {ft}
+                          </button>
+                        ))}
+                        <span className="text-[10px] text-[var(--text-tertiary)] ml-1.5">
+                          ({formatBytes((documents ?? []).reduce((sum, d) => sum + d.file_size, 0))})
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setPanel({ kind: "addDocuments" })}
+                    disabled={isLoadingDocs}
+                    className="fluent-button fluent-button-primary text-xs disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    <FilePlus2 className="h-3.5 w-3.5" />
+                    <span>Add documents</span>
+                  </button>
+                </div>
 
-              {/* Document list */}
-              <div className="flex-1 overflow-y-auto px-6 py-4">
-                {previewError && (
-                  <div className="mb-3">
-                    <InlineAlert
-                      message={previewError}
-                      onDismiss={() => setPreviewError(null)}
-                    />
-                  </div>
-                )}
-                {isLoadingDocs ? (
-                  <div className="flex items-center justify-center gap-2 py-12 text-xs text-[var(--text-secondary)]">
-                    <Loader2 className="h-4 w-4 animate-spin" /> Loading documents…
-                  </div>
-                ) : docsError ? (
-                  <InlineAlert
-                    message={docsError}
-                    onDismiss={() => { setDocsError(null); void loadDocuments(selectedId!); }}
-                  />
-                ) : (documents ?? []).length === 0 ? (
-                  <div className="flex flex-col items-center gap-3 py-16 text-center">
-                    <span className="flex h-12 w-12 items-center justify-center rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--text-muted)]">
-                      <BookOpen className="h-6 w-6" />
-                    </span>
-                    <div className="max-w-xs space-y-1">
-                      <p className="text-sm font-semibold text-[var(--text-primary)]">
-                        No documents yet
-                      </p>
-                      <p className="text-xs text-[var(--text-secondary)]">
-                        Add existing documents from your ECHO library to this collection.
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setPanel({ kind: "addDocuments" })}
-                      className="fluent-button fluent-button-primary text-xs"
-                    >
-                      <FilePlus2 className="h-3.5 w-3.5" />
-                      <span>Add documents</span>
-                    </button>
-                  </div>
-                ) : (
-                  <ul className="group/list space-y-1.5">
-                    {(documents ?? []).map((doc) => (
-                      <DocumentRow
-                        key={doc.id}
-                        doc={doc}
-                        onOpen={() => void handleOpenPreview(doc.id)}
-                        onRemove={() => void handleRemoveDocument(doc.id)}
-                        onDeletePermanent={() => setPanel({ kind: "deleteDocConfirm", doc })}
-                        isRemoving={removingDocId === doc.id}
-                        isDeleting={deletingPermanentDocId === doc.id}
-                        isMenuOpen={activeMenuDocId === doc.id}
-                        onToggleMenu={() =>
-                          setActiveMenuDocId((prev) => (prev === doc.id ? null : doc.id))
-                        }
-                        onCloseMenu={() => setActiveMenuDocId(null)}
+                {/* Document list */}
+                <div className="flex-1 overflow-y-auto px-6 py-4">
+                  {previewError && (
+                    <div className="mb-3">
+                      <InlineAlert
+                        message={previewError}
+                        onDismiss={() => setPreviewError(null)}
                       />
-                    ))}
-                  </ul>
-                )}
+                    </div>
+                  )}
+                  {isLoadingDocs ? (
+                    <div className="flex items-center justify-center gap-2 py-12 text-xs text-[var(--text-secondary)]">
+                      <Loader2 className="h-4 w-4 animate-spin" /> Loading documents…
+                    </div>
+                  ) : docsError ? (
+                    <InlineAlert
+                      message={docsError}
+                      onDismiss={() => { setDocsError(null); void loadDocuments(selectedId!); }}
+                    />
+                  ) : (documents ?? []).length === 0 ? (
+                    <div className="flex flex-col items-center gap-3 py-16 text-center">
+                      <span className="flex h-12 w-12 items-center justify-center rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--text-muted)]">
+                        <BookOpen className="h-6 w-6" />
+                      </span>
+                      <div className="max-w-xs space-y-1">
+                        <p className="text-sm font-semibold text-[var(--text-primary)]">
+                          No documents yet
+                        </p>
+                        <p className="text-xs text-[var(--text-secondary)]">
+                          Add existing documents from your ECHO library to this collection.
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setPanel({ kind: "addDocuments" })}
+                        className="fluent-button fluent-button-primary text-xs"
+                      >
+                        <FilePlus2 className="h-3.5 w-3.5" />
+                        <span>Add documents</span>
+                      </button>
+                    </div>
+                  ) : (
+                    <ul className="group/list space-y-1.5">
+                        {(documents ?? [])
+                          .filter((doc) =>
+                            !isDeveloperMode || docTypeFilter === "all"
+                              ? true
+                              : doc.file_type.toLowerCase() === docTypeFilter
+                          )
+                          .map((doc) => (
+                            <DocumentRow
+                              key={doc.id}
+                              doc={doc}
+                              onOpen={() => void handleOpenPreview(doc.id)}
+                              onRemove={() => void handleRemoveDocument(doc.id)}
+                              onDeletePermanent={() => setPanel({ kind: "deleteDocConfirm", doc })}
+                              isRemoving={removingDocId === doc.id}
+                              isDeleting={deletingPermanentDocId === doc.id}
+                              isMenuOpen={activeMenuDocId === doc.id}
+                              onToggleMenu={() =>
+                                setActiveMenuDocId((prev) => (prev === doc.id ? null : doc.id))
+                              }
+                              onCloseMenu={() => setActiveMenuDocId(null)}
+                            />
+                          ))}
+                    </ul>
+                  )}
+                </div>
               </div>
-            </div>
           )}
-        </main>
+            </main>
       </div>
     </>
   );

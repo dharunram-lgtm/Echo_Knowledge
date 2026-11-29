@@ -1,6 +1,7 @@
 import React, { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { NavigationItemConfig } from "@/types/navigation";
+import { cn } from "@/utils";
 
 interface NavigationItemProps {
   item: NavigationItemConfig;
@@ -75,43 +76,50 @@ export const NavigationItem: React.FC<NavigationItemProps> = ({
         aria-describedby={
           isCollapsed && tooltipPosition ? tooltipId : undefined
         }
-        className={`fluent-nav-item w-full transition-all ${
-          isCollapsed ? "fluent-nav-item--collapsed" : "text-left"
-        } ${
-          isActive
-            ? "active font-medium"
-            : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-        }`}
+      className={cn(
+        "fluent-nav-item w-full",
+        isCollapsed ? "fluent-nav-item--collapsed" : "text-left",
+        isActive
+          ? "active font-medium"
+          : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]",
+      )}
       >
-        <Icon className="h-4 w-4 shrink-0" strokeWidth={2} />
-        {!isCollapsed && (
-          <span className="flex-1 truncate text-xs tracking-normal">
-            {item.label}
-          </span>
+      <Icon
+        className={cn(
+          "h-4 w-4 shrink-0 transition-colors",
+          isActive && "text-[var(--accent-primary)]",
         )}
-        {!isCollapsed && item.badge !== undefined && (
-          <span className="fluent-badge ml-auto px-1.5 py-0 text-[10px]">
-            {item.badge}
-          </span>
-        )}
-      </button>
+        strokeWidth={isActive ? 2.1 : 1.85}
+      />
+      {!isCollapsed && (
+        <span className="flex-1 truncate text-xs tracking-normal">
+          {item.label}
+        </span>
+      )}
+      {!isCollapsed && item.badge !== undefined && (
+        <span className="fluent-badge ml-auto px-1.5 py-0 text-[10px]">
+          {item.badge}
+        </span>
+      )}
+    </button >
 
-      {isCollapsed &&
-        tooltipPosition &&
-        createPortal(
-          <div
-            id={tooltipId}
-            role="tooltip"
-            className="pointer-events-none fixed z-[100] -translate-y-1/2 whitespace-nowrap rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--bg-elevated)] px-2.5 py-1.5 text-[11px] font-medium text-[var(--text-primary)] shadow-[var(--shadow-flyout)]"
-            style={{
-              top: tooltipPosition.top,
-              left: tooltipPosition.left,
-            }}
-          >
-            {item.label}
-          </div>,
-          document.body,
-        )}
+      { isCollapsed &&
+      tooltipPosition &&
+      createPortal(
+        <div
+          id={tooltipId}
+          role="tooltip"
+          className="fluent-glass-flyout pointer-events-none fixed z-[100] -translate-y-1/2 whitespace-nowrap rounded-[var(--radius-md)] px-2.5 py-1.5 text-[11px] font-medium text-[var(--text-primary)]"
+          style={{
+            top: tooltipPosition.top,
+            left: tooltipPosition.left,
+          }}
+        >
+          {item.label}
+        </div>,
+        document.body,
+      )
+}
     </>
   );
 };

@@ -1,15 +1,46 @@
 /**
  * ECHO Design System - Fluent Components & Utilities
- * Authentic Windows 11 Fluent Design Language
+ * Windows 11 Fluent Design Language
  */
 
-/* Fluent Card Surface */
+/* Mica-inspired ambient canvas */
+.fluent-mica-canvas {
+  background-color: var(--bg-app);
+  background-image: var(--bg-mica-gradient);
+}
+
+/* Frosted shell surfaces (static regions only) */
+.fluent-glass-shell {
+  backdrop-filter: blur(var(--blur-shell)) saturate(140%);
+  -webkit-backdrop-filter: blur(var(--blur-shell)) saturate(140%);
+}
+
+.fluent-glass-flyout {
+  background-color: var(--bg-elevated);
+  backdrop-filter: blur(var(--blur-flyout)) saturate(160%);
+  -webkit-backdrop-filter: blur(var(--blur-flyout)) saturate(160%);
+  border: 1px solid var(--border-default);
+  box-shadow: var(--shadow-flyout), var(--shadow-specular);
+}
+
+.fluent-glass-modal {
+  background-color: var(--bg-elevated);
+  backdrop-filter: blur(var(--blur-modal)) saturate(165%);
+  -webkit-backdrop-filter: blur(var(--blur-modal)) saturate(165%);
+  border: 1px solid var(--border-default);
+  box-shadow: var(--shadow-dialog), var(--shadow-specular);
+}
+
+/* Fluent Card Surface (lightweight, safe for lists & grids) */
 .fluent-card {
   background-color: var(--bg-card);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-rest);
-  transition: background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
+  box-shadow: var(--shadow-rest), var(--shadow-specular);
+  transition:
+    background-color var(--duration-fast) var(--ease-fluent),
+    border-color var(--duration-fast) var(--ease-fluent),
+    box-shadow var(--duration-fast) var(--ease-fluent);
 }
 
 .fluent-card:hover {
@@ -31,19 +62,29 @@
   border: 1px solid var(--border-default);
   background-color: var(--bg-card);
   color: var(--text-primary);
+  box-shadow: var(--shadow-rest), var(--shadow-specular);
   cursor: pointer;
   user-select: none;
-  transition: all 120ms ease;
+  transition:
+    background-color var(--duration-fast) var(--ease-fluent),
+    border-color var(--duration-fast) var(--ease-fluent),
+    transform var(--duration-fast) var(--ease-fluent),
+    box-shadow var(--duration-fast) var(--ease-fluent);
 }
 
-.fluent-button:hover {
+.fluent-button:hover:not(:disabled) {
   background-color: var(--bg-card-hover);
   border-color: var(--border-strong);
 }
 
-.fluent-button:active {
+.fluent-button:active:not(:disabled) {
   background-color: var(--bg-active);
-  transform: scale(0.99);
+  transform: scale(0.985);
+}
+
+.fluent-button:disabled {
+  opacity: 0.52;
+  cursor: not-allowed;
 }
 
 .fluent-button:focus-visible {
@@ -55,14 +96,15 @@
   background-color: var(--accent-primary);
   border-color: var(--accent-primary);
   color: var(--accent-foreground);
+  box-shadow: var(--shadow-rest);
 }
 
-.fluent-button-primary:hover {
+.fluent-button-primary:hover:not(:disabled) {
   background-color: var(--accent-hover);
   border-color: var(--accent-hover);
 }
 
-.fluent-button-primary:active {
+.fluent-button-primary:active:not(:disabled) {
   background-color: var(--accent-pressed);
   border-color: var(--accent-pressed);
 }
@@ -71,11 +113,25 @@
   background-color: transparent;
   border-color: transparent;
   color: var(--text-secondary);
+  box-shadow: none;
 }
 
-.fluent-button-subtle:hover {
+.fluent-button-subtle:hover:not(:disabled) {
   background-color: var(--bg-active);
+  border-color: transparent;
   color: var(--text-primary);
+}
+
+.fluent-button-danger {
+  background-color: var(--status-danger-subtle);
+  border-color: var(--status-danger);
+  color: var(--status-danger);
+  box-shadow: none;
+}
+
+.fluent-button-danger:hover:not(:disabled) {
+  background-color: var(--status-danger);
+  color: var(--text-inverse);
 }
 
 /* Fluent Navigation Item */
@@ -92,7 +148,10 @@
   text-decoration: none;
   cursor: pointer;
   user-select: none;
-  transition: background-color 100ms ease, color 100ms ease;
+  transition:
+    background-color var(--duration-fast) var(--ease-fluent),
+    color var(--duration-fast) var(--ease-fluent),
+    box-shadow var(--duration-fast) var(--ease-fluent);
 }
 
 .fluent-nav-item:hover {
@@ -100,21 +159,26 @@
   color: var(--text-primary);
 }
 
+.fluent-nav-item:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 1px;
+}
+
 .fluent-nav-item.active {
   background-color: var(--bg-card);
   color: var(--text-primary);
-  box-shadow: var(--shadow-rest);
+  box-shadow: var(--shadow-rest), var(--shadow-specular);
 }
 
 .fluent-nav-item.active::before {
   content: "";
   position: absolute;
-  left: 2px;
+  left: 3px;
   top: 50%;
   transform: translateY(-50%);
   width: 3px;
   height: 16px;
-  border-radius: var(--radius-xs);
+  border-radius: var(--radius-full);
   background-color: var(--accent-primary);
 }
 
@@ -138,16 +202,25 @@
   border-bottom: 2px solid var(--border-strong);
   border-radius: var(--radius-md);
   outline: none;
-  transition: all 120ms ease;
+  transition:
+    background-color var(--duration-fast) var(--ease-fluent),
+    border-color var(--duration-fast) var(--ease-fluent),
+    box-shadow var(--duration-fast) var(--ease-fluent);
   user-select: text !important;
   -webkit-user-select: text !important;
   pointer-events: auto !important;
   cursor: text;
 }
 
-.fluent-input:focus {
+.fluent-input:hover {
   background-color: var(--bg-card);
+}
+
+.fluent-input:focus {
+  background-color: var(--bg-card-hover);
+  border-color: var(--border-default);
   border-bottom-color: var(--border-focus);
+  box-shadow: 0 0 0 1px var(--accent-subtle);
 }
 
 /* Fluent Badge / Pill */
@@ -164,6 +237,30 @@
   border: 1px solid var(--border-subtle);
 }
 
+.fluent-badge-info {
+  background-color: var(--status-info-subtle);
+  color: var(--status-info);
+  border-color: transparent;
+}
+
+.fluent-badge-success {
+  background-color: var(--status-success-subtle);
+  color: var(--status-success);
+  border-color: transparent;
+}
+
+.fluent-badge-warning {
+  background-color: var(--status-warning-subtle);
+  color: var(--status-warning);
+  border-color: transparent;
+}
+
+.fluent-badge-danger {
+  background-color: var(--status-danger-subtle);
+  color: var(--status-danger);
+  border-color: transparent;
+}
+
 /* Windows 11 Fluent Scrollbar */
 ::-webkit-scrollbar {
   width: 8px;
@@ -177,9 +274,60 @@
 ::-webkit-scrollbar-thumb {
   background: var(--border-strong);
   border-radius: var(--radius-full);
+  border: 2px solid transparent;
+  background-clip: content-box;
 }
 
 ::-webkit-scrollbar-thumb:hover {
   background: var(--text-tertiary);
+  background-clip: content-box;
 }
 
+/* Hide scrollbars visually while preserving scrollability */
+.fluent-scrollbar-hidden {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.fluent-scrollbar-hidden::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+/* Accessibility: Reduced Motion & Reduced Transparency */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .fluent-glass-shell,
+  .fluent-glass-flyout,
+  .fluent-glass-modal {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  :root {
+    --bg-sidebar: #f0f2f6;
+    --bg-titlebar: #f0f2f6;
+    --bg-statusbar: #f0f2f6;
+    --bg-card: #ffffff;
+    --bg-elevated: #ffffff;
+  }
+
+  [data-theme="dark"],
+  .dark {
+    --bg-sidebar: #1b1b1e;
+    --bg-titlebar: #1b1b1e;
+    --bg-statusbar: #1b1b1e;
+    --bg-card: #252529;
+    --bg-elevated: #2c2c31;
+  }
+}

@@ -1,5 +1,6 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import type { AppRoute } from "@/types/navigation";
+import { useDeveloperMode } from "@/hooks/useDeveloperMode";
 import { AppShell } from "@/components/shell/AppShell";
 import { Dashboard } from "@/pages/Dashboard";
 import { MyKnowledge } from "@/pages/MyKnowledge";
@@ -31,8 +32,15 @@ export function useRouter(): RouterContextType {
 }
 
 export const AppRouter: React.FC = () => {
+  const { isDeveloperMode } = useDeveloperMode();
   const [currentRoute, setCurrentRoute] = useState<AppRoute>("dashboard");
   const [previewDocumentId, setPreviewDocumentId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!isDeveloperMode && currentRoute === "activity") {
+      setCurrentRoute("dashboard");
+    }
+  }, [isDeveloperMode, currentRoute]);
 
   const navigate = React.useCallback((route: AppRoute, options?: NavigationOptions) => {
     setCurrentRoute(route);
@@ -67,20 +75,20 @@ export const AppRouter: React.FC = () => {
   };
 
   return (
-        <RouterContext.Provider
-          value={{
-            currentRoute,
-            navigate,
-            previewDocumentId,
-            clearPreviewDocumentId,
-          }}
-        >
-          <AppShell currentRoute={currentRoute} onNavigate={navigate}>
-            {renderPage()}
-          </AppShell>
-        </RouterContext.Provider>
-        );
+    <RouterContext.Provider
+      value={{
+        currentRoute,
+        navigate,
+        previewDocumentId,
+        clearPreviewDocumentId,
+      }}
+    >
+      <AppShell currentRoute={currentRoute} onNavigate={navigate}>
+        {renderPage()}
+      </AppShell>
+    </RouterContext.Provider>
+  );
 };
 
-        export default AppRouter;
+export default AppRouter;
 

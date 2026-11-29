@@ -90,12 +90,19 @@ export const ConceptExplorationModal: React.FC<ConceptExplorationModalProps> = (
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
-      <div className="fluent-card w-full max-w-3xl max-h-[85vh] flex flex-col bg-[var(--bg-elevated)] border border-[var(--border-strong)] shadow-[var(--shadow-dialog)] overflow-hidden">
+    <div
+      role="dialog"
+      aria-modal="true"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[var(--bg-overlay)] backdrop-blur-xs"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div className="fluent-glass-modal w-full max-w-3xl max-h-[85vh] rounded-[var(--radius-xl)] flex flex-col overflow-hidden">
         {/* Header */}
         <div className="p-4 border-b border-[var(--border-subtle)] flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-[var(--accent-primary)]/15 border border-[var(--accent-primary)]/30 flex items-center justify-center text-[var(--accent-primary)]">
+            <div className="w-8 h-8 rounded-[var(--radius-lg)] bg-[var(--accent-subtle)] border border-[var(--border-default)] flex items-center justify-center text-[var(--accent-primary)]">
               <Sparkles className="w-4 h-4" />
             </div>
             <div>
@@ -103,10 +110,10 @@ export const ConceptExplorationModal: React.FC<ConceptExplorationModalProps> = (
                 <h2 className="text-sm font-semibold text-[var(--text-primary)]">
                   Explore with ECHO
                 </h2>
-                <span className="fluent-badge text-[10px] py-0.2 px-2 bg-[var(--accent-primary)]/10 text-[var(--accent-primary)] font-mono">
+                <span className="fluent-badge fluent-badge-info text-[10px] py-0 px-2 font-mono">
                   {concept.name}
                 </span>
-                <span className="fluent-badge text-[9px] uppercase px-1.5 py-0.2">
+                <span className="fluent-badge text-[9px] uppercase px-1.5 py-0">
                   {concept.category}
                 </span>
               </div>
@@ -119,8 +126,9 @@ export const ConceptExplorationModal: React.FC<ConceptExplorationModalProps> = (
           <button
             type="button"
             onClick={onClose}
-            className="fluent-button p-1.5 text-[var(--text-tertiary)] hover:text-[var(--text-primary)]"
+            className="fluent-button-subtle p-1.5 rounded-[var(--radius-sm)] text-[var(--text-tertiary)] hover:text-[var(--text-primary)]"
             title="Close"
+            aria-label="Close dialog"
           >
             <X className="w-4 h-4" />
           </button>
