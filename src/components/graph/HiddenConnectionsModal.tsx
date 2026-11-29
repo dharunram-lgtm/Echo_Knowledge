@@ -142,7 +142,7 @@ export const HiddenConnectionsModal: React.FC<HiddenConnectionsModalProps> = ({
                     type="button"
                     onClick={() => setFilterStatus("accepted")}
                     className={`fluent-badge text-xs py-1 px-2.5 rounded-full cursor-pointer transition-colors border ${filterStatus === "accepted"
-                      ? "bg-emerald-600 text-white border-emerald-600"
+                      ? "bg-[var(--status-success)] text-[var(--text-inverse)] border-[var(--status-success)]"
                       : "bg-[var(--bg-card)] text-[var(--text-secondary)] border-[var(--border-default)]"
                       }`}
                   >
@@ -152,7 +152,7 @@ export const HiddenConnectionsModal: React.FC<HiddenConnectionsModalProps> = ({
                     type="button"
                     onClick={() => setFilterStatus("rejected")}
                     className={`fluent-badge text-xs py-1 px-2.5 rounded-full cursor-pointer transition-colors border ${filterStatus === "rejected"
-                      ? "bg-rose-600 text-white border-rose-600"
+                      ? "bg-[var(--status-danger)] text-[var(--text-inverse)] border-[var(--status-danger)]"
                       : "bg-[var(--bg-card)] text-[var(--text-secondary)] border-[var(--border-default)]"
                       }`}
                   >
@@ -223,16 +223,16 @@ export const HiddenConnectionsModal: React.FC<HiddenConnectionsModalProps> = ({
                           </div>
 
                           <div className="flex items-center gap-1.5">
-                            <span className="text-[10px] font-mono text-cyan-400 bg-cyan-500/10 border border-cyan-500/30 px-1.5 py-0.5 rounded">
+                            <span className="fluent-badge fluent-badge-info text-[10px] font-mono px-1.5 py-0.5">
                               {(item.confidence * 100).toFixed(0)}% Confidence
                             </span>
                             {item.status === "accepted" && (
-                              <span className="text-[10px] text-emerald-400 font-semibold uppercase">
+                              <span className="text-[10px] text-[var(--status-success)] font-semibold uppercase">
                                 ✓ Confirmed
                               </span>
                             )}
                             {item.status === "rejected" && (
-                              <span className="text-[10px] text-rose-400 font-semibold uppercase">
+                              <span className="text-[10px] text-[var(--status-danger)] font-semibold uppercase">
                                 ✕ Rejected
                               </span>
                             )}
@@ -274,7 +274,7 @@ export const HiddenConnectionsModal: React.FC<HiddenConnectionsModalProps> = ({
                               type="button"
                               onClick={() => handleReject(item.id)}
                               disabled={isProcessing}
-                              className="fluent-button text-xs py-1 px-3 text-rose-400 hover:bg-rose-500/10 border-rose-500/30 flex items-center gap-1.5 cursor-pointer"
+                              className="fluent-button fluent-button-danger text-xs py-1 px-3"
                             >
                               <Ban className="w-3 h-3" />
                               <span>Reject</span>
@@ -284,7 +284,7 @@ export const HiddenConnectionsModal: React.FC<HiddenConnectionsModalProps> = ({
                               type="button"
                               onClick={() => handleAccept(item.id)}
                               disabled={isProcessing}
-                              className="fluent-button text-xs py-1 px-3 bg-emerald-600 hover:bg-emerald-500 text-white flex items-center gap-1.5 cursor-pointer shadow-sm"
+                              className="fluent-button text-xs py-1 px-3 bg-[var(--status-success)] hover:opacity-90 text-[var(--text-inverse)] border-[var(--status-success)]"
                             >
                               {isProcessing ? (
                                 <Loader2 className="w-3 h-3 animate-spin" />

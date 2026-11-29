@@ -47,9 +47,9 @@ export const DocumentPreviewModal: React.FC<DocumentPreviewModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-labelledby="preview-document-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-150"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[var(--bg-overlay)] backdrop-blur-xs"
     >
-      <div className="fluent-card w-full max-w-3xl max-h-[88vh] flex flex-col bg-[var(--bg-elevated)] border border-[var(--border-strong)] shadow-[var(--shadow-dialog)] rounded-[var(--radius-xl)] overflow-hidden">
+      <div className="fluent-glass-modal w-full max-w-3xl max-h-[88vh] flex flex-col rounded-[var(--radius-xl)] overflow-hidden">
         {/* Modal Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-[var(--border-subtle)] bg-[var(--bg-card)]">
           <div className="flex items-center gap-3 min-w-0">

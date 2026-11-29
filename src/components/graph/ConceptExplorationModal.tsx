@@ -258,7 +258,7 @@ export const ConceptExplorationModal: React.FC<ConceptExplorationModalProps> = (
                   <div className="whitespace-pre-wrap">{result.response_text}</div>
 
                   {result.insufficient_context && (
-                    <div className="pt-2 border-t border-[var(--border-subtle)] text-[11px] text-amber-400 flex items-center gap-1.5">
+                    <div className="pt-2 border-t border-[var(--border-subtle)] text-[11px] text-[var(--status-warning)] flex items-center gap-1.5">
                       <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                       <span>
                         Notice: Limited document passages were found for this specific topic. No unsupported facts were invented.
@@ -291,7 +291,7 @@ export const ConceptExplorationModal: React.FC<ConceptExplorationModalProps> = (
                   <div className="space-y-2 pt-2 border-t border-[var(--border-subtle)]">
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-semibold text-[var(--text-primary)] flex items-center gap-1.5">
-                        <BookOpen className="w-3.5 h-3.5 text-emerald-400" />
+                        <BookOpen className="w-3.5 h-3.5 text-[var(--status-success)]" />
                         <span>Authentic Supporting Citations ({result.citations.length})</span>
                       </span>
                       <span className="text-[10px] text-[var(--text-tertiary)]">

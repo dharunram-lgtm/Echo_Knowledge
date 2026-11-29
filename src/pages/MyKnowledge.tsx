@@ -531,9 +531,9 @@ export const MyKnowledge: React.FC = () => {
   const renderFileIcon = (fileType: string) => {
     switch (fileType.toLowerCase()) {
       case "pdf":
-        return <FileSpreadsheet className="w-4 h-4 text-rose-500" />;
+        return <FileSpreadsheet className="w-4 h-4 text-[var(--status-danger)]" />;
       case "md":
-        return <FileCode className="w-4 h-4 text-cyan-400" />;
+        return <FileCode className="w-4 h-4 text-[var(--status-info)]" />;
       default:
         return <FileText className="w-4 h-4 text-[var(--accent-primary)]" />;
     }
@@ -546,7 +546,7 @@ export const MyKnowledge: React.FC = () => {
   const renderIndexBadge = (idxStatus?: DocumentIndexStatus) => {
     if (!idxStatus) {
       return (
-        <span className="fluent-badge text-[10px] bg-amber-500/10 text-amber-500 border-amber-500/30">
+        <span className="fluent-badge text-[10px] fluent-badge-warning">
           Not Indexed
         </span>
       );
@@ -556,7 +556,7 @@ export const MyKnowledge: React.FC = () => {
       return (
         <div className="inline-flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
           <span
-            className="fluent-badge text-[10px] bg-amber-500/10 text-amber-500 border-amber-500/30 cursor-help flex items-center gap-1"
+            className="fluent-badge text-[10px] fluent-badge-warning cursor-help flex items-center gap-1"
             title={`Temporary indexing failure: ${idxStatus.error_message || idxStatus.last_error || "Transient error"}. Auto-retry attempt #${idxStatus.attempt_count || 1}${idxStatus.next_retry_at ? ` scheduled for ${new Date(idxStatus.next_retry_at).toLocaleTimeString()}` : ""}`}
           >
             <Clock className="w-2.5 h-2.5 animate-pulse" />
@@ -584,7 +584,7 @@ export const MyKnowledge: React.FC = () => {
 
     if (idxStatus.retry_state === "paused") {
       return (
-        <span className="fluent-badge text-[10px] bg-amber-500/10 text-amber-500 border-amber-500/30">
+        <span className="fluent-badge text-[10px] fluent-badge-warning">
           <Clock className="w-2.5 h-2.5 inline mr-1" />
           Retries Paused
         </span>
@@ -618,14 +618,14 @@ export const MyKnowledge: React.FC = () => {
         );
       case "indexing":
         return (
-          <span className="fluent-badge text-[10px] bg-blue-500/10 text-blue-500 border-blue-500/30">
+          <span className="fluent-badge text-[10px] fluent-badge-info">
             <Loader2 className="w-2.5 h-2.5 inline mr-1 animate-spin" />
             Indexing...
           </span>
         );
       case "pending":
         return (
-          <span className="fluent-badge text-[10px] bg-amber-500/10 text-amber-500 border-amber-500/30">
+          <span className="fluent-badge text-[10px] fluent-badge-warning">
             <Clock className="w-2.5 h-2.5 inline mr-1" />
             Pending Startup Index
           </span>
@@ -667,7 +667,7 @@ export const MyKnowledge: React.FC = () => {
             Indexed ({idxStatus.chunk_count} chunks)
           </span>
         ) : (
-          <span className="fluent-badge text-[10px] bg-amber-500/10 text-amber-500 border-amber-500/30">
+          <span className="fluent-badge text-[10px] fluent-badge-warning">
             Not Indexed
           </span>
         );
@@ -803,7 +803,7 @@ export const MyKnowledge: React.FC = () => {
           <button
             type="button"
             onClick={() => setNotification(null)}
-            className="fluent-button-subtle p-1 rounded hover:bg-black/10 cursor-pointer"
+            className="fluent-button-subtle p-1 rounded hover:bg-[var(--bg-active)] cursor-pointer"
           >
             <X className="w-3.5 h-3.5" />
           </button>
@@ -976,7 +976,7 @@ export const MyKnowledge: React.FC = () => {
                                     key={t.tag_id}
                                     className={`fluent-badge text-[9px] py-0.5 px-1.5 flex items-center gap-0.5 ${t.is_ai_generated
                                       ? "bg-[var(--accent-primary)]/10 text-[var(--accent-primary)] border-[var(--accent-primary)]/20"
-                                      : "bg-purple-500/10 text-purple-400 border-purple-500/20"
+                                      : "bg-[var(--bg-active)] text-[var(--text-primary)] border-[var(--border-default)]"
                                       }`}
                                   >
                                     {t.is_ai_generated ? <Sparkles className="w-2 h-2" /> : <Tag className="w-2 h-2" />}
@@ -1131,7 +1131,7 @@ export const MyKnowledge: React.FC = () => {
                                     key={tag.tag_id}
                                     className={`fluent-badge text-[10px] py-0.5 px-2 flex items-center gap-1 group transition-colors ${tag.is_ai_generated
                                       ? "bg-[var(--accent-primary)]/10 text-[var(--accent-primary)] border-[var(--accent-primary)]/30"
-                                      : "bg-purple-500/10 text-purple-400 border-purple-500/30"
+                                      : "bg-[var(--bg-active)] text-[var(--text-primary)] border-[var(--border-default)]"
                                       }`}
                                     title={
                                       tag.is_ai_generated

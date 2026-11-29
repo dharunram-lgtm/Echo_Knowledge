@@ -43,7 +43,7 @@ import { useDeveloperMode } from "@/hooks/useDeveloperMode";
 import type { CollectionRecord, CollectionDocumentRecord } from "@/types/collections";
 import type { DocumentRecord, DocumentSummary } from "@/types/documents";
 
-// ─── Utility helpers ──────────────────────────────────────────────────────────
+// â”€â”€â”€ Utility helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 function formatError(error: unknown): string {
   if (error instanceof Error) return error.message;
@@ -65,7 +65,7 @@ function fileTypeLabel(ft: string): string {
   return ft.toUpperCase();
 }
 
-// ─── Sub-components ───────────────────────────────────────────────────────────
+// â”€â”€â”€ Sub-components â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 interface InlineAlertProps {
   message: string;
@@ -200,7 +200,7 @@ const DocumentRow: React.FC<DocumentRowProps> = ({
           {doc.filename}
         </button>
         <p className="mt-0.5 text-[10px] text-[var(--text-secondary)]">
-          {fileTypeLabel(doc.file_type)} · {formatBytes(doc.file_size)} · Added {new Date(doc.added_at).toLocaleDateString()}
+          {fileTypeLabel(doc.file_type)} Â· {formatBytes(doc.file_size)} Â· Added {new Date(doc.added_at).toLocaleDateString()}
         </p>
       </div>
 
@@ -244,7 +244,7 @@ const DocumentRow: React.FC<DocumentRowProps> = ({
           <div
             role="menu"
             aria-orientation="vertical"
-            className="absolute right-0 top-full mt-1.5 w-56 rounded-[var(--radius-md)] border border-[var(--border-strong)] bg-[var(--bg-elevated)] p-1 shadow-[var(--shadow-dialog)] z-30 animate-in fade-in zoom-in-95 duration-100"
+            className="fluent-glass-flyout absolute right-0 top-full mt-1.5 w-56 rounded-[var(--radius-md)] p-1 z-30"
           >
             <button
               type="button"
@@ -295,7 +295,7 @@ const DocumentRow: React.FC<DocumentRowProps> = ({
   );
 };
 
-// ─── Create / Edit collection form ────────────────────────────────────────────
+// â”€â”€â”€ Create / Edit collection form â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 interface CollectionFormProps {
   initial?: { name: string; description: string };
@@ -348,7 +348,7 @@ const CollectionForm: React.FC<CollectionFormProps> = ({
           required
           disabled={isSubmitting}
           placeholder="e.g. Research Papers"
-          className="w-full rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--bg-input)] px-3 py-2 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-primary)]/30 disabled:opacity-60"
+          className="w-full rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--bg-subtle)] px-3 py-2 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)] focus:border-[var(--accent-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-primary)]/30 disabled:opacity-60"
         />
       </div>
 
@@ -357,7 +357,7 @@ const CollectionForm: React.FC<CollectionFormProps> = ({
           htmlFor={descId}
           className="mb-1 block text-xs font-medium text-[var(--text-secondary)]"
         >
-          Description <span className="text-[var(--text-muted)]">(optional)</span>
+          Description <span className="text-[var(--text-tertiary)]">(optional)</span>
         </label>
         <textarea
           id={descId}
@@ -366,7 +366,7 @@ const CollectionForm: React.FC<CollectionFormProps> = ({
           rows={2}
           disabled={isSubmitting}
           placeholder="What is this collection for?"
-          className="w-full resize-none rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--bg-input)] px-3 py-2 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-primary)]/30 disabled:opacity-60"
+          className="w-full resize-none rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--bg-subtle)] px-3 py-2 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)] focus:border-[var(--accent-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-primary)]/30 disabled:opacity-60"
         />
       </div>
 
@@ -397,7 +397,7 @@ const CollectionForm: React.FC<CollectionFormProps> = ({
   );
 };
 
-// ─── Add documents picker ─────────────────────────────────────────────────────
+// â”€â”€â”€ Add documents picker â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 interface AddDocumentsPickerProps {
   collectionId: string;
@@ -460,9 +460,9 @@ const AddDocumentsPicker: React.FC<AddDocumentsPickerProps> = ({
       role="dialog"
       aria-modal="true"
       aria-label="Add documents to collection"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--bg-overlay)] backdrop-blur-xs p-4"
     >
-      <div className="flex w-full max-w-lg flex-col gap-4 rounded-[var(--radius-lg)] border border-[var(--border-default)] bg-[var(--bg-card)] p-5 shadow-[var(--shadow-elevated)]">
+      <div className="fluent-glass-modal flex w-full max-w-lg flex-col gap-4 rounded-[var(--radius-xl)] p-5">
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-sm font-semibold text-[var(--text-primary)]">
             Add documents
@@ -478,7 +478,7 @@ const AddDocumentsPicker: React.FC<AddDocumentsPickerProps> = ({
         </div>
 
         <div className="relative">
-          <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--text-muted)]" aria-hidden="true" />
+          <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--text-tertiary)]" aria-hidden="true" />
           <input
             id={searchId}
             type="search"
@@ -486,7 +486,7 @@ const AddDocumentsPicker: React.FC<AddDocumentsPickerProps> = ({
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search documents…"
             aria-label="Search documents to add"
-            className="w-full rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--bg-input)] py-2 pl-9 pr-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-primary)]/30"
+            className="w-full rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--bg-subtle)] py-2 pl-9 pr-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)] focus:border-[var(--accent-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-primary)]/30"
           />
         </div>
 
@@ -520,7 +520,7 @@ const AddDocumentsPicker: React.FC<AddDocumentsPickerProps> = ({
                     >
                       <span
                         className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border transition-colors
-                          ${isSel ? "border-[var(--accent-primary)] bg-[var(--accent-primary)]" : "border-[var(--border-default)] bg-[var(--bg-input)]"}`}
+                          ${isSel ? "border-[var(--accent-primary)] bg-[var(--accent-primary)]" : "border-[var(--border-default)] bg-[var(--bg-subtle)]"}`}
                         aria-hidden="true"
                       >
                         {isSel && <Check className="h-3 w-3 text-white" />}
@@ -528,7 +528,7 @@ const AddDocumentsPicker: React.FC<AddDocumentsPickerProps> = ({
                       <span className="min-w-0 flex-1">
                         <span className="block truncate font-medium text-[var(--text-primary)]">{doc.filename}</span>
                         <span className="block text-[10px] text-[var(--text-secondary)]">
-                          {fileTypeLabel(doc.file_type)} · {formatBytes(doc.file_size)}
+                          {fileTypeLabel(doc.file_type)} Â· {formatBytes(doc.file_size)}
                         </span>
                       </span>
                     </button>
@@ -573,7 +573,7 @@ const AddDocumentsPicker: React.FC<AddDocumentsPickerProps> = ({
   );
 };
 
-// ─── Delete confirmation dialog ───────────────────────────────────────────────
+// â”€â”€â”€ Delete confirmation dialog â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 interface DeleteConfirmProps {
   collectionName: string;
@@ -594,9 +594,9 @@ const DeleteConfirm: React.FC<DeleteConfirmProps> = ({
     role="dialog"
     aria-modal="true"
     aria-label="Confirm delete collection"
-    className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+    className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--bg-overlay)] backdrop-blur-xs p-4"
   >
-    <div className="flex w-full max-w-sm flex-col gap-4 rounded-[var(--radius-lg)] border border-[var(--border-default)] bg-[var(--bg-card)] p-5 shadow-[var(--shadow-elevated)]">
+    <div className="fluent-glass-modal flex w-full max-w-sm flex-col gap-4 rounded-[var(--radius-xl)] p-5">
       <div className="flex items-start gap-3">
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--radius-md)] bg-[var(--status-danger)]/10 text-[var(--status-danger)]">
           <Trash2 className="h-4 w-4" />
@@ -640,7 +640,7 @@ const DeleteConfirm: React.FC<DeleteConfirmProps> = ({
 );
 
 
-// ─── Main page ────────────────────────────────────────────────────────────────
+// â”€â”€â”€ Main page â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 type Panel =
   | { kind: "none" }
@@ -654,31 +654,31 @@ export const Collections: React.FC = () => {
   const { isDeveloperMode } = useDeveloperMode();
   const [docTypeFilter, setDocTypeFilter] = useState<string>("all");
 
-  // ── Collection list state ──────────────────────────────────────────────────
+  // â”€â”€ Collection list state â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const [collections, setCollections] = useState<CollectionRecord[] | null>(null);
   const [listError, setListError] = useState<string | null>(null);
   const [isLoadingList, setIsLoadingList] = useState(true);
   const [search, setSearch] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
-  // ── Selected collection / documents state ──────────────────────────────────
+  // â”€â”€ Selected collection / documents state â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const [documents, setDocuments] = useState<CollectionDocumentRecord[] | null>(null);
   const [docsError, setDocsError] = useState<string | null>(null);
   const [isLoadingDocs, setIsLoadingDocs] = useState(false);
 
-  // ── Document Preview modal state ───────────────────────────────────────────
+  // â”€â”€ Document Preview modal state â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const [previewDoc, setPreviewDoc] = useState<DocumentRecord | null>(null);
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const [previewError, setPreviewError] = useState<string | null>(null);
 
-  // ── Active document action menu state ──────────────────────────────────────
+  // â”€â”€ Active document action menu state â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const [activeMenuDocId, setActiveMenuDocId] = useState<string | null>(null);
 
-  // ── Permanent document deletion state ──────────────────────────────────────
+  // â”€â”€ Permanent document deletion state â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const [deletingPermanentDocId, setDeletingPermanentDocId] = useState<string | null>(null);
   const [docDeleteError, setDocDeleteError] = useState<string | null>(null);
 
-  // ── Mutation state ─────────────────────────────────────────────────────────
+  // â”€â”€ Mutation state â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const [removingDocId, setRemovingDocId] = useState<string | null>(null);
   const [panel, setPanel] = useState<Panel>({ kind: "none" });
   const [formSubmitting, setFormSubmitting] = useState(false);
@@ -688,7 +688,7 @@ export const Collections: React.FC = () => {
 
   const searchId = useId();
 
-  // ── Load all collections ───────────────────────────────────────────────────
+  // â”€â”€ Load all collections â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const loadCollections = useCallback(async () => {
     setIsLoadingList(true);
     try {
@@ -702,7 +702,7 @@ export const Collections: React.FC = () => {
     }
   }, []);
 
-  // ── Load documents for a collection ───────────────────────────────────────
+  // â”€â”€ Load documents for a collection â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const loadDocuments = useCallback(async (id: string) => {
     setIsLoadingDocs(true);
     setDocuments(null);
@@ -717,18 +717,18 @@ export const Collections: React.FC = () => {
     }
   }, []);
 
-  // ── Initial load ───────────────────────────────────────────────────────────
+  // â”€â”€ Initial load â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   useEffect(() => {
     void loadCollections();
   }, [loadCollections]);
 
-  // ── Reload documents when selection changes ────────────────────────────────
+  // â”€â”€ Reload documents when selection changes â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   useEffect(() => {
     if (selectedId) void loadDocuments(selectedId);
     else { setDocuments(null); setDocsError(null); }
   }, [selectedId, loadDocuments]);
 
-  // ── collections:changed event listener ────────────────────────────────────
+  // â”€â”€ collections:changed event listener â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   useEffect(() => {
     let disposed = false;
     let unlisten: (() => void) | undefined;
@@ -753,7 +753,7 @@ export const Collections: React.FC = () => {
     };
   }, [loadCollections, loadDocuments, selectedId]);
 
-  // ── Deselect if selected collection is deleted ─────────────────────────────
+  // â”€â”€ Deselect if selected collection is deleted â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   useEffect(() => {
     if (!collections || selectedId === null) return;
     if (!collections.some((c) => c.id === selectedId)) {
@@ -761,7 +761,7 @@ export const Collections: React.FC = () => {
     }
   }, [collections, selectedId]);
 
-  // ── Derived values ─────────────────────────────────────────────────────────
+  // â”€â”€ Derived values â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const filteredCollections = (collections ?? []).filter((c) =>
     c.name.toLowerCase().includes(search.toLowerCase())
   );
@@ -773,7 +773,7 @@ export const Collections: React.FC = () => {
 
   const memberIds = new Set((documents ?? []).map((d) => d.id));
 
-  // ── Mutation handlers ──────────────────────────────────────────────────────
+  // â”€â”€ Mutation handlers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const handleCreate = async (name: string, description: string) => {
     setFormSubmitting(true);
     setFormError(null);
@@ -885,7 +885,7 @@ export const Collections: React.FC = () => {
     setDocDeleteError(null);
   };
 
-  // ── Render ─────────────────────────────────────────────────────────────────
+  // â”€â”€ Render â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   return (
     <>
       {/* Modals */}
@@ -928,7 +928,7 @@ export const Collections: React.FC = () => {
 
       {/* Page layout */}
       <div className="flex h-full min-h-0 overflow-hidden">
-        {/* ── LEFT PANEL ── */}
+        {/* â”€â”€ LEFT PANEL â”€â”€ */}
         <aside
           aria-label="My Collections"
           className="fluent-glass-shell flex w-64 shrink-0 flex-col border-r border-[var(--border-subtle)] bg-[var(--bg-sidebar)]"
@@ -952,7 +952,7 @@ export const Collections: React.FC = () => {
           {/* Search */}
           <div className="px-3 py-2">
             <div className="relative">
-              <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--text-muted)]" aria-hidden="true" />
+              <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--text-tertiary)]" aria-hidden="true" />
               <input
                 id={searchId}
                 type="search"
@@ -960,7 +960,7 @@ export const Collections: React.FC = () => {
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search…"
                 aria-label="Search collections"
-                className="w-full rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-input)] py-1.5 pl-8 pr-3 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-primary)]/30"
+                className="w-full rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] py-1.5 pl-8 pr-3 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)] focus:border-[var(--accent-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-primary)]/30"
               />
             </div>
           </div>
@@ -999,7 +999,7 @@ export const Collections: React.FC = () => {
               </div>
             ) : filteredCollections.length === 0 ? (
               <div className="px-2 py-6 text-center">
-                <FolderOpen className="mx-auto h-8 w-8 text-[var(--text-muted)]" />
+                <FolderOpen className="mx-auto h-8 w-8 text-[var(--text-tertiary)]" />
                 <p className="mt-2 text-xs text-[var(--text-secondary)]">
                   {search
                     ? "No collections match your search."
@@ -1027,7 +1027,7 @@ export const Collections: React.FC = () => {
           {/* Footer count */}
           {!isLoadingList && !listError && (
             <div className="border-t border-[var(--border-subtle)] px-4 py-2">
-              <p className="text-[10px] text-[var(--text-muted)]">
+              <p className="text-[10px] text-[var(--text-tertiary)]">
                 {(collections ?? []).length}{" "}
                 {(collections ?? []).length === 1 ? "collection" : "collections"}
               </p>
@@ -1035,12 +1035,12 @@ export const Collections: React.FC = () => {
           )}
         </aside>
 
-        {/* ── MAIN PANEL ── */}
+        {/* â”€â”€ MAIN PANEL â”€â”€ */}
         <main className="flex min-w-0 flex-1 flex-col overflow-hidden">
           {selectedCollection === null ? (
             /* Empty state — no selection */
             <div className="flex flex-1 flex-col items-center justify-center gap-4 p-8 text-center">
-              <span className="flex h-14 w-14 items-center justify-center rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--text-muted)]">
+              <span className="flex h-14 w-14 items-center justify-center rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--text-tertiary)]">
                 <FolderOpen className="h-7 w-7" />
               </span>
               <div className="max-w-xs space-y-1">
@@ -1217,7 +1217,7 @@ export const Collections: React.FC = () => {
                     />
                   ) : (documents ?? []).length === 0 ? (
                     <div className="flex flex-col items-center gap-3 py-16 text-center">
-                      <span className="flex h-12 w-12 items-center justify-center rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--text-muted)]">
+                      <span className="flex h-12 w-12 items-center justify-center rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--text-tertiary)]">
                         <BookOpen className="h-6 w-6" />
                       </span>
                       <div className="max-w-xs space-y-1">

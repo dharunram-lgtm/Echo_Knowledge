@@ -54,7 +54,7 @@ export const DeleteConfirmModal: React.FC<DeleteConfirmModalProps> = ({
       aria-modal="true"
       aria-labelledby="delete-dialog-title"
       aria-describedby="delete-dialog-desc"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in duration-150"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--bg-overlay)] backdrop-blur-xs p-4"
       onClick={(e) => {
         // Backdrop click dismisses only if clicking the overlay itself, not inside modal
         if (e.target === e.currentTarget && !isDeleting) {
@@ -64,7 +64,7 @@ export const DeleteConfirmModal: React.FC<DeleteConfirmModalProps> = ({
     >
       <div
         ref={modalRef}
-        className="flex w-full max-w-md flex-col gap-4 rounded-[var(--radius-lg)] border border-[var(--status-danger)]/40 bg-[var(--bg-elevated)] p-6 shadow-[var(--shadow-dialog)]"
+        className="fluent-glass-modal flex w-full max-w-md flex-col gap-4 rounded-[var(--radius-xl)] border-[var(--status-danger)]/40 p-6"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-3">

@@ -16,8 +16,12 @@ export const DuplicateNoticeModal: React.FC<DuplicateNoticeModalProps> = ({
   if (!isOpen || duplicates.length === 0) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-150">
-      <div className="fluent-card w-full max-w-xl flex flex-col bg-[var(--bg-elevated)] border border-[var(--border-strong)] shadow-[var(--shadow-dialog)] rounded-[var(--radius-xl)] overflow-hidden">
+    <div
+      role="dialog"
+      aria-modal="true"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[var(--bg-overlay)] backdrop-blur-xs"
+    >
+      <div className="fluent-glass-modal w-full max-w-xl flex flex-col rounded-[var(--radius-xl)] overflow-hidden">
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-[var(--border-subtle)] bg-[var(--bg-card)]">
           <div className="flex items-center gap-2.5">

@@ -117,28 +117,28 @@ export const KnowledgeInsightsModal: React.FC<KnowledgeInsightsModalProps> = ({
                       </div>
 
                       <div className="p-3 rounded-[var(--radius-md)] bg-[var(--bg-subtle)] border border-[var(--border-subtle)] space-y-1">
-                        <span className="text-[10px] uppercase font-semibold text-cyan-400 block">
+                        <span className="text-[10px] uppercase font-semibold text-[var(--status-info)] block">
                           Confirmed Edges
                         </span>
-                        <span className="text-xl font-bold text-cyan-400">
+                        <span className="text-xl font-bold text-[var(--status-info)]">
                           {insights.total_confirmed_relationships}
                         </span>
                       </div>
 
                       <div className="p-3 rounded-[var(--radius-md)] bg-[var(--bg-subtle)] border border-[var(--border-subtle)] space-y-1">
-                        <span className="text-[10px] uppercase font-semibold text-emerald-400 block">
+                        <span className="text-[10px] uppercase font-semibold text-[var(--status-success)] block">
                           Knowledge Clusters
                         </span>
-                        <span className="text-xl font-bold text-emerald-400">
+                        <span className="text-xl font-bold text-[var(--status-success)]">
                           {insights.total_clusters}
                         </span>
                       </div>
 
                       <div className="p-3 rounded-[var(--radius-md)] bg-[var(--bg-subtle)] border border-[var(--border-subtle)] space-y-1">
-                        <span className="text-[10px] uppercase font-semibold text-amber-400 block">
+                        <span className="text-[10px] uppercase font-semibold text-[var(--status-warning)] block">
                           Hidden Suggestions
                         </span>
-                        <span className="text-xl font-bold text-amber-400">
+                        <span className="text-xl font-bold text-[var(--status-warning)]">
                           {insights.total_suggested_relationships}
                         </span>
                       </div>
@@ -150,7 +150,7 @@ export const KnowledgeInsightsModal: React.FC<KnowledgeInsightsModalProps> = ({
                       <div className="fluent-card p-3.5 bg-[var(--bg-subtle)] border border-[var(--border-subtle)] space-y-2.5">
                         <div className="flex items-center justify-between">
                           <span className="text-xs font-semibold text-[var(--text-primary)] flex items-center gap-1.5">
-                            <Network className="w-3.5 h-3.5 text-cyan-400" />
+                            <Network className="w-3.5 h-3.5 text-[var(--status-info)]" />
                             <span>Most Connected Hubs</span>
                           </span>
                           <span className="text-[10px] text-[var(--text-tertiary)]">Degree</span>
@@ -174,7 +174,7 @@ export const KnowledgeInsightsModal: React.FC<KnowledgeInsightsModalProps> = ({
                                 <span className="text-xs font-medium text-[var(--text-primary)] truncate">
                                   {name}
                                 </span>
-                                <span className="text-[11px] font-mono font-bold text-cyan-400">
+                                <span className="text-[11px] font-mono font-bold text-[var(--status-info)]">
                                   {deg} edges
                                 </span>
                               </div>
@@ -187,7 +187,7 @@ export const KnowledgeInsightsModal: React.FC<KnowledgeInsightsModalProps> = ({
                       <div className="fluent-card p-3.5 bg-[var(--bg-subtle)] border border-[var(--border-subtle)] space-y-2.5">
                         <div className="flex items-center justify-between">
                           <span className="text-xs font-semibold text-[var(--text-primary)] flex items-center gap-1.5">
-                            <Layers className="w-3.5 h-3.5 text-emerald-400" />
+                            <Layers className="w-3.5 h-3.5 text-[var(--status-success)]" />
                             <span>Largest Clusters</span>
                           </span>
                           <span className="text-[10px] text-[var(--text-tertiary)]">Members</span>
@@ -267,7 +267,7 @@ export const KnowledgeInsightsModal: React.FC<KnowledgeInsightsModalProps> = ({
                       <div className="fluent-card p-3.5 bg-[var(--bg-subtle)] border border-[var(--border-subtle)] space-y-2.5">
                         <div className="flex items-center justify-between">
                           <span className="text-xs font-semibold text-[var(--text-primary)] flex items-center gap-1.5">
-                            <TrendingUp className="w-3.5 h-3.5 text-amber-400" />
+                            <TrendingUp className="w-3.5 h-3.5 text-[var(--status-warning)]" />
                             <span>Isolated Concepts (0 Connections)</span>
                           </span>
                           <span className="text-[10px] text-[var(--text-tertiary)]">
@@ -276,7 +276,7 @@ export const KnowledgeInsightsModal: React.FC<KnowledgeInsightsModalProps> = ({
                         </div>
 
                         {insights.isolated_concepts.length === 0 ? (
-                          <div className="p-3 text-center text-xs text-emerald-400">
+                          <div className="p-3 text-center text-xs text-[var(--status-success)]">
                             All concepts are connected into the knowledge graph!
                           </div>
                         ) : (

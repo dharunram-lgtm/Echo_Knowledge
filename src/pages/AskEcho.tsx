@@ -215,9 +215,9 @@ export const AskEcho: React.FC = () => {
   const renderFileIcon = (fileType: string) => {
     switch (fileType.toLowerCase()) {
       case "pdf":
-        return <FileSpreadsheet className="w-3.5 h-3.5 text-rose-500 shrink-0" />;
+        return <FileSpreadsheet className="w-3.5 h-3.5 text-[var(--status-danger)] shrink-0" />;
       case "md":
-        return <FileCode className="w-3.5 h-3.5 text-cyan-400 shrink-0" />;
+        return <FileCode className="w-3.5 h-3.5 text-[var(--status-info)] shrink-0" />;
       default:
         return <FileText className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0" />;
     }
@@ -233,7 +233,7 @@ export const AskEcho: React.FC = () => {
       />
 
       {/* Conversations Sidebar */}
-      <aside className="w-64 shrink-0 border-r border-[var(--border-subtle)] bg-[var(--bg-subtle)]/50 flex flex-col hidden md:flex">
+      <aside className="fluent-glass-shell w-64 shrink-0 border-r border-[var(--border-subtle)] bg-[var(--bg-sidebar)] flex-col hidden md:flex">
         <div className="p-3 border-b border-[var(--border-subtle)] flex items-center justify-between">
           <span className="text-xs font-semibold text-[var(--text-primary)]">
             Research Chats
@@ -350,9 +350,9 @@ export const AskEcho: React.FC = () => {
 
               {/* Background Indexing Notification Banner */}
               {indexingOverview && (indexingOverview.currently_processing_documents > 0 || indexingOverview.pending_documents > 0) && (
-                <div className="mx-4 mt-3 p-3 rounded-[var(--radius-md)] bg-blue-500/10 border border-blue-500/30 text-blue-400 text-xs flex items-center justify-between">
+                <div className="mx-4 mt-3 p-3 rounded-[var(--radius-md)] bg-[var(--status-info-subtle)] border border-[var(--status-info)]/30 text-[var(--status-info)] text-xs flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <Loader2 className="w-4 h-4 animate-spin shrink-0 text-blue-400" />
+                    <Loader2 className="w-4 h-4 animate-spin shrink-0 text-[var(--status-info)]" />
                     <span>
                       Automatic document indexing is running in the background (
                       {indexingOverview.currently_processing_documents > 0 ? `${indexingOverview.currently_processing_documents} indexing, ` : ""}
@@ -382,7 +382,7 @@ export const AskEcho: React.FC = () => {
                     </div>
 
                     {!providerStatus?.is_configured ? (
-                      <div className="p-3.5 rounded-[var(--radius-md)] bg-amber-500/10 border border-amber-500/30 text-amber-500 text-xs space-y-2 max-w-sm">
+                      <div className="p-3.5 rounded-[var(--radius-md)] bg-[var(--status-warning-subtle)] border border-[var(--status-warning)]/30 text-[var(--status-warning)] text-xs space-y-2 max-w-sm">
                         <p>A Google Gemini API key is required for semantic indexing and answer generation.</p>
                         <button
                           type="button"
