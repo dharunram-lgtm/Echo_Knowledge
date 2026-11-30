@@ -331,3 +331,32 @@
     --bg-elevated: #2c2c31;
   }
 }
+
+@keyframes fluent-indeterminate-slide {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(350%);
+  }
+}
+
+.fluent-processing-bar-active {
+  width: 32%;
+  background: var(--accent-primary);
+  animation: fluent-indeterminate-slide 1.5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.fluent-processing-bar-idle {
+  width: 100%;
+  background: var(--accent-primary);
+  box-shadow: 0 0 8px rgba(0, 120, 212, 0.45);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fluent-processing-bar-active {
+    width: 100%;
+    opacity: 0.75;
+    animation: none;
+  }
+}

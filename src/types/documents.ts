@@ -1,4 +1,4 @@
-export type SupportedFileType = "pdf" | "md" | "txt";
+export type SupportedFileType = "pdf" | "docx" | "md" | "txt";
 
 export interface DocumentSummary {
   id: string;

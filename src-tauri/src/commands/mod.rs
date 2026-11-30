@@ -1,6 +1,7 @@
 pub mod ai;
 pub mod collections;
 pub mod documents;
+pub mod docx;
 pub mod graph;
 pub mod retry;
 pub mod system;

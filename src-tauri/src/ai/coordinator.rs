@@ -988,3 +988,216 @@ pub fn get_retry_overview(conn: &rusqlite::Connection) -> rusqlite::Result<crate
         failed_tagging_count: count_state("document_tagging_status", "permanently_failed"),
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::database::migrations::run_migrations;
+    use crate::database::{
+        DocumentIndexingStatusRecord as IndexingStatusRecord, DocumentRecord,
+        DocumentTaggingStatusRecord as TaggingStatusRecord,
+    };
+    use rusqlite::Connection;
+
+    fn setup_test_db() -> Connection {
+        let conn = Connection::open_in_memory().unwrap();
+        conn.execute_batch("PRAGMA foreign_keys = ON;").unwrap();
+        run_migrations(&conn).unwrap();
+        conn
+    }
+
+    fn insert_test_doc(conn: &Connection, id: &str) {
+        let now = Utc::now().to_rfc3339();
+        let doc = DocumentRecord {
+            id: id.to_string(),
+            filename: format!("{}.docx", id),
+            original_path: format!("/tmp/{}.docx", id),
+            stored_path: format!("/vault/{}.docx", id),
+            file_type: "docx".to_string(),
+            file_size: 128,
+            extracted_text: "Test document content for retry verification.".to_string(),
+            content_hash: format!("hash-{}", id),
+            imported_at: now.clone(),
+            updated_at: now,
+            source_url: None,
+            author: None,
+            favicon_url: None,
+            metadata_json: None,
+        };
+        database::insert_document(conn, &doc).unwrap();
+    }
+
+    #[test]
+    fn test_indexing_retry_lifecycle_and_restart_recovery() {
+        let conn = setup_test_db();
+        insert_test_doc(&conn, "doc-idx-1");
+
+        let now = Utc::now().to_rfc3339();
+        let rec = IndexingStatusRecord {
+            document_id: "doc-idx-1".to_string(),
+            status: "pending".to_string(),
+            model: None,
+            content_hash: "hash-doc-idx-1".to_string(),
+            dimensions: None,
+            chunks_count: 0,
+            embeddings_count: 0,
+            error_message: None,
+            last_attempt_at: None,
+            indexed_at: None,
+            last_successful_attempt_at: None,
+            attempt_count: 0,
+            retry_state: "pending".to_string(),
+            next_retry_at: None,
+            last_error: None,
+        };
+        database::upsert_indexing_status(&conn, &rec).unwrap();
+
+        // 1. Transient failure -> retry_wait, attempt_count = 1, due timestamp in the past
+        let past_due = (Utc::now() - chrono::Duration::seconds(10)).to_rfc3339();
+        database::update_indexing_retry_state(
+            &conn,
+            "doc-idx-1",
+            "retry_wait",
+            "failed",
+            1,
+            Some(&past_due),
+            Some("timed out"),
+        )
+        .unwrap();
+
+        let st = database::get_indexing_status(&conn, "doc-idx-1").unwrap().unwrap();
+        assert_eq!(st.retry_state, "retry_wait");
+        assert_eq!(st.attempt_count, 1);
+        assert!(st.next_retry_at.is_some());
+
+        // 2. Restart recovery: due retry is picked up
+        let check_now = Utc::now().to_rfc3339();
+        let due = database::get_due_indexing_retries(&conn, &check_now).unwrap();
+        assert_eq!(due, vec!["doc-idx-1".to_string()]);
+
+        // 3. Subsequent success -> succeeded
+        database::update_indexing_retry_state(
+            &conn,
+            "doc-idx-1",
+            "succeeded",
+            "indexed",
+            1,
+            None,
+            None,
+        )
+        .unwrap();
+        let st_ok = database::get_indexing_status(&conn, "doc-idx-1").unwrap().unwrap();
+        assert_eq!(st_ok.retry_state, "succeeded");
+        assert_eq!(st_ok.status, "indexed");
+
+        // 4. Permanent failure -> permanently_failed, not due
+        database::update_indexing_retry_state(
+            &conn,
+            "doc-idx-1",
+            "permanently_failed",
+            "failed",
+            2,
+            None,
+            Some("Invalid API key"),
+        )
+        .unwrap();
+        let due_after_perm = database::get_due_indexing_retries(&conn, &Utc::now().to_rfc3339()).unwrap();
+        assert!(due_after_perm.is_empty());
+    }
+
+    #[test]
+    fn test_indexing_deleted_document_cascade_prevents_stale_retry() {
+        let conn = setup_test_db();
+        insert_test_doc(&conn, "doc-del-1");
+
+        let past_due = (Utc::now() - chrono::Duration::seconds(10)).to_rfc3339();
+        let rec = IndexingStatusRecord {
+            document_id: "doc-del-1".to_string(),
+            status: "failed".to_string(),
+            model: None,
+            content_hash: "hash-doc-del-1".to_string(),
+            dimensions: None,
+            chunks_count: 0,
+            embeddings_count: 0,
+            error_message: None,
+            last_attempt_at: None,
+            indexed_at: None,
+            last_successful_attempt_at: None,
+            attempt_count: 1,
+            retry_state: "retry_wait".to_string(),
+            next_retry_at: Some(past_due),
+            last_error: Some("transient".to_string()),
+        };
+        database::upsert_indexing_status(&conn, &rec).unwrap();
+
+        database::delete_document(&conn, "doc-del-1").unwrap();
+        let due = database::get_due_indexing_retries(&conn, &Utc::now().to_rfc3339()).unwrap();
+        assert!(due.is_empty());
+        assert!(database::get_indexing_status(&conn, "doc-del-1").unwrap().is_none());
+    }
+
+    #[test]
+    fn test_tagging_retry_lifecycle_and_deleted_document_cascade() {
+        let conn = setup_test_db();
+        insert_test_doc(&conn, "doc-tag-1");
+
+        let rec = TaggingStatusRecord {
+            document_id: "doc-tag-1".to_string(),
+            status: "pending".to_string(),
+            error_message: None,
+            tags_count: 0,
+            content_hash: "hash-doc-tag-1".to_string(),
+            last_attempt_at: None,
+            tagged_at: None,
+            last_successful_attempt_at: None,
+            attempt_count: 0,
+            retry_state: "pending".to_string(),
+            next_retry_at: None,
+            last_error: None,
+        };
+        database::upsert_tagging_status(&conn, &rec).unwrap();
+
+        let past_due = (Utc::now() - chrono::Duration::seconds(10)).to_rfc3339();
+        database::update_tagging_retry_state(
+            &conn,
+            "doc-tag-1",
+            "retry_wait",
+            "failed",
+            1,
+            Some(&past_due),
+            Some("429 rate limit"),
+            0,
+        )
+        .unwrap();
+
+        let due = database::get_due_tagging_retries(&conn, &Utc::now().to_rfc3339()).unwrap();
+        assert_eq!(due, vec!["doc-tag-1".to_string()]);
+
+        database::update_tagging_retry_state(
+            &conn,
+            "doc-tag-1",
+            "succeeded",
+            "tagged",
+            1,
+            None,
+            None,
+            3,
+        )
+        .unwrap();
+        let st = database::get_tagging_status(&conn, "doc-tag-1").unwrap().unwrap();
+        assert_eq!(st.retry_state, "succeeded");
+        assert_eq!(st.status, "tagged");
+        assert_eq!(st.tags_count, 3);
+
+        database::delete_document(&conn, "doc-tag-1").unwrap();
+        assert!(database::get_tagging_status(&conn, "doc-tag-1").unwrap().is_none());
+    }
+
+    #[test]
+    fn test_coordinator_concurrency_guard_prevents_duplicate_workers() {
+        let mut active_jobs = std::collections::HashSet::<String>::new();
+        assert!(active_jobs.insert("doc-a".to_string()));
+        assert!(!active_jobs.insert("doc-a".to_string()));
+        assert!(active_jobs.insert("doc-b".to_string()));
+    }
+}

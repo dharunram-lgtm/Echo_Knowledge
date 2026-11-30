@@ -4,7 +4,7 @@ ECHO Knowledge is a local-first, AI-powered personal knowledge management deskto
 
 Built with **Tauri 2**, **Rust**, **React 19**, **TypeScript**, and **SQLite**, ECHO Knowledge combines native desktop performance and privacy with optional cloud intelligence via Bring Your Own Key (BYOK) support for **Google Gemini** and **Groq**.
 
-> **Latest Release:** [v1.3.0](https://github.com/dharunram-lgtm/Echo_Knowledge/releases/tag/v1.3.0) · Windows 11 / 10 x64 · Tauri 2 + NSIS
+> **Latest Release:** [v1.4.0](https://github.com/dharunram-lgtm/Echo_Knowledge/releases/tag/v1.4.0) · Windows 11 / 10 x64 · Tauri 2 + NSIS
 
 ---
 
@@ -19,7 +19,10 @@ Modern personal knowledge tools often force a trade-off: upload private document
 
 ---
 
-## 2. Key Features (v1.3.0)
+## 2. Key Features (v1.4.0)
+
+- **Native Word (`.docx`) Support:** Import `.docx` documents alongside PDF, Markdown, and TXT with pure-Rust extraction of paragraphs, headings (1–6), lists, tables, and Unicode, plus full chunking, embeddings, Ask ECHO citations, and duplicate detection. *(Legacy `.doc` and headers/footers/footnotes are not included.)*
+- **Knowledge Processing Indicator:** Persistent, event-driven horizontal status bar in My Knowledge showing active indexing/tagging, idle completion, and failure states.
 
 - **Windows 11 Fluent Glass Design:** Mica-inspired ambient canvas, frosted-glass shell surfaces and dialogs, Light / Dark / System themes, and reduced-motion / reduced-transparency accessibility support.
 - **Normal Mode & Developer Mode:** Clean, minimal default interface for everyday knowledge work, with an optional **Developer Mode** toggle in Settings that immediately reveals indexing pipelines, model selectors, port diagnostics, and system audit logs.

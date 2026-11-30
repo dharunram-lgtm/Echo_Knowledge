@@ -60,6 +60,7 @@ function formatBytes(bytes: number): string {
 
 function fileTypeLabel(ft: string): string {
   if (ft === "pdf") return "PDF";
+  if (ft === "docx") return "Word Document";
   if (ft === "md") return "Markdown";
   if (ft === "txt") return "Text";
   return ft.toUpperCase();
@@ -1155,119 +1156,121 @@ export const Collections: React.FC = () => {
               </header>
 
               {/* Add documents toolbar */}
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] px-6 py-2.5">
-                  <div className="flex items-center gap-3 flex-wrap">
-                    <p className="text-xs text-[var(--text-secondary)]">
-                      {isLoadingDocs
-                        ? "Loading documents…"
-                        : docsError
-                          ? "Failed to load documents."
-                          : `${(documents ?? []).length} document${(documents ?? []).length === 1 ? "" : "s"} in this collection`}
-                    </p>
-                    {isDeveloperMode && !isLoadingDocs && (documents ?? []).length > 0 && (
-                      <div className="flex items-center gap-1">
-                        {["all", "pdf", "md", "txt"].map((ft) => (
-                          <button
-                            key={ft}
-                            type="button"
-                            onClick={() => setDocTypeFilter(ft)}
-                            className={`px-2 py-0.5 rounded-[var(--radius-sm)] text-[10px] font-mono uppercase cursor-pointer transition-colors ${docTypeFilter === ft
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] px-6 py-2.5">
+                <div className="flex items-center gap-3 flex-wrap">
+                  <p className="text-xs text-[var(--text-secondary)]">
+                    {isLoadingDocs
+                      ? "Loading documents…"
+                      : docsError
+                        ? "Failed to load documents."
+                        : `${(documents ?? []).length} document${(documents ?? []).length === 1 ? "" : "s"} in this collection`}
+                  </p>
+                  {isDeveloperMode && !isLoadingDocs && (documents ?? []).length > 0 && (
+                    <div className="flex items-center gap-1">
+                        {
+                          ["all", "pdf", "docx", "md", "txt"].map((ft) => (
+                            <button
+                              key={ft}
+                              type="button"
+                              onClick={() => setDocTypeFilter(ft)}
+                              className={`px-2 py-0.5 rounded-[var(--radius-sm)] text-[10px] font-mono uppercase cursor-pointer transition-colors ${docTypeFilter === ft
                                 ? "bg-[var(--accent-subtle)] text-[var(--accent-primary)] font-semibold"
                                 : "text-[var(--text-tertiary)] hover:bg-[var(--bg-active)]"
-                              }`}
-                          >
-                            {ft}
-                          </button>
-                        ))}
-                        <span className="text-[10px] text-[var(--text-tertiary)] ml-1.5">
-                          ({formatBytes((documents ?? []).reduce((sum, d) => sum + d.file_size, 0))})
-                        </span>
+                                }`}
+                            >
+                              {ft}
+                            </button>
+                          ))
+                        }
+                        < span className = "text-[10px] text-[var(--text-tertiary)] ml-1.5" >
+                        ({ formatBytes((documents ?? []).reduce((sum, d) => sum + d.file_size, 0))})
+                    </span>
                       </div>
                     )}
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setPanel({ kind: "addDocuments" })}
-                    disabled={isLoadingDocs}
-                    className="fluent-button fluent-button-primary text-xs disabled:cursor-not-allowed disabled:opacity-60"
-                  >
-                    <FilePlus2 className="h-3.5 w-3.5" />
-                    <span>Add documents</span>
-                  </button>
-                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPanel({ kind: "addDocuments" })}
+                disabled={isLoadingDocs}
+                className="fluent-button fluent-button-primary text-xs disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                <FilePlus2 className="h-3.5 w-3.5" />
+                <span>Add documents</span>
+              </button>
+            </div>
 
                 {/* Document list */}
-                <div className="flex-1 overflow-y-auto px-6 py-4">
-                  {previewError && (
-                    <div className="mb-3">
-                      <InlineAlert
-                        message={previewError}
-                        onDismiss={() => setPreviewError(null)}
-                      />
-                    </div>
-                  )}
-                  {isLoadingDocs ? (
-                    <div className="flex items-center justify-center gap-2 py-12 text-xs text-[var(--text-secondary)]">
-                      <Loader2 className="h-4 w-4 animate-spin" /> Loading documents…
-                    </div>
-                  ) : docsError ? (
-                    <InlineAlert
-                      message={docsError}
-                      onDismiss={() => { setDocsError(null); void loadDocuments(selectedId!); }}
-                    />
-                  ) : (documents ?? []).length === 0 ? (
-                    <div className="flex flex-col items-center gap-3 py-16 text-center">
-                      <span className="flex h-12 w-12 items-center justify-center rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--text-tertiary)]">
-                        <BookOpen className="h-6 w-6" />
-                      </span>
-                      <div className="max-w-xs space-y-1">
-                        <p className="text-sm font-semibold text-[var(--text-primary)]">
-                          No documents yet
-                        </p>
-                        <p className="text-xs text-[var(--text-secondary)]">
-                          Add existing documents from your ECHO library to this collection.
-                        </p>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => setPanel({ kind: "addDocuments" })}
-                        className="fluent-button fluent-button-primary text-xs"
-                      >
-                        <FilePlus2 className="h-3.5 w-3.5" />
-                        <span>Add documents</span>
-                      </button>
-                    </div>
-                  ) : (
-                    <ul className="group/list space-y-1.5">
-                        {(documents ?? [])
-                          .filter((doc) =>
-                            !isDeveloperMode || docTypeFilter === "all"
-                              ? true
-                              : doc.file_type.toLowerCase() === docTypeFilter
-                          )
-                          .map((doc) => (
-                            <DocumentRow
-                              key={doc.id}
-                              doc={doc}
-                              onOpen={() => void handleOpenPreview(doc.id)}
-                              onRemove={() => void handleRemoveDocument(doc.id)}
-                              onDeletePermanent={() => setPanel({ kind: "deleteDocConfirm", doc })}
-                              isRemoving={removingDocId === doc.id}
-                              isDeleting={deletingPermanentDocId === doc.id}
-                              isMenuOpen={activeMenuDocId === doc.id}
-                              onToggleMenu={() =>
-                                setActiveMenuDocId((prev) => (prev === doc.id ? null : doc.id))
-                              }
-                              onCloseMenu={() => setActiveMenuDocId(null)}
-                            />
-                          ))}
-                    </ul>
-                  )}
-                </div>
+          <div className="flex-1 overflow-y-auto px-6 py-4">
+            {previewError && (
+              <div className="mb-3">
+                <InlineAlert
+                  message={previewError}
+                  onDismiss={() => setPreviewError(null)}
+                />
               </div>
-          )}
-            </main>
+            )}
+            {isLoadingDocs ? (
+              <div className="flex items-center justify-center gap-2 py-12 text-xs text-[var(--text-secondary)]">
+                <Loader2 className="h-4 w-4 animate-spin" /> Loading documents…
+              </div>
+            ) : docsError ? (
+              <InlineAlert
+                message={docsError}
+                onDismiss={() => { setDocsError(null); void loadDocuments(selectedId!); }}
+              />
+            ) : (documents ?? []).length === 0 ? (
+              <div className="flex flex-col items-center gap-3 py-16 text-center">
+                <span className="flex h-12 w-12 items-center justify-center rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--text-tertiary)]">
+                  <BookOpen className="h-6 w-6" />
+                </span>
+                <div className="max-w-xs space-y-1">
+                  <p className="text-sm font-semibold text-[var(--text-primary)]">
+                    No documents yet
+                  </p>
+                  <p className="text-xs text-[var(--text-secondary)]">
+                    Add existing documents from your ECHO library to this collection.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setPanel({ kind: "addDocuments" })}
+                  className="fluent-button fluent-button-primary text-xs"
+                >
+                  <FilePlus2 className="h-3.5 w-3.5" />
+                  <span>Add documents</span>
+                </button>
+              </div>
+            ) : (
+              <ul className="group/list space-y-1.5">
+                {(documents ?? [])
+                  .filter((doc) =>
+                    !isDeveloperMode || docTypeFilter === "all"
+                      ? true
+                      : doc.file_type.toLowerCase() === docTypeFilter
+                  )
+                  .map((doc) => (
+                    <DocumentRow
+                      key={doc.id}
+                      doc={doc}
+                      onOpen={() => void handleOpenPreview(doc.id)}
+                      onRemove={() => void handleRemoveDocument(doc.id)}
+                      onDeletePermanent={() => setPanel({ kind: "deleteDocConfirm", doc })}
+                      isRemoving={removingDocId === doc.id}
+                      isDeleting={deletingPermanentDocId === doc.id}
+                      isMenuOpen={activeMenuDocId === doc.id}
+                      onToggleMenu={() =>
+                        setActiveMenuDocId((prev) => (prev === doc.id ? null : doc.id))
+                      }
+                      onCloseMenu={() => setActiveMenuDocId(null)}
+                    />
+                  ))}
+              </ul>
+            )}
+          </div>
       </div>
+          )}
+    </main >
+      </div >
     </>
   );
 };

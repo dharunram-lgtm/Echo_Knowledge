@@ -89,12 +89,12 @@ pub fn import_documents(
             .map(|ext| ext.to_lowercase())
             .unwrap_or_default();
 
-        if !matches!(extension.as_str(), "pdf" | "md" | "txt") {
+        if !matches!(extension.as_str(), "pdf" | "md" | "txt" | "docx") {
             failed.push(FailedImportNotice {
                 filename: filename.clone(),
                 path: path_str.clone(),
                 error: format!(
-                    "Unsupported file extension '.{}'. Only .pdf, .md, and .txt are supported.",
+                    "Unsupported file extension '.{}'. Only .pdf, .docx, .md, and .txt are supported.",
                     extension
                 ),
             });
@@ -165,6 +165,25 @@ pub fn import_documents(
         // Extract text based on file format
         let extracted_text = match extension.as_str() {
             "pdf" => extract_pdf_text(&stored_path),
+            "docx" => match crate::commands::docx::extract_docx_text(&stored_path) {
+                Ok(text) => {
+                    let trimmed = text.trim();
+                    if trimmed.is_empty() {
+                        "[Notice: No extractable text found in this DOCX document.]".to_string()
+                    } else {
+                        trimmed.to_string()
+                    }
+                }
+                Err(e) => {
+                    let _ = fs::remove_file(&stored_path);
+                    failed.push(FailedImportNotice {
+                        filename: filename.clone(),
+                        path: path_str.clone(),
+                        error: e,
+                    });
+                    continue;
+                }
+            },
             "md" | "txt" => String::from_utf8_lossy(&bytes).to_string(),
             _ => String::new(),
         };

@@ -1,6 +1,6 @@
 [package]
 name = "echo"
-version = "1.3.0"
+version = "1.4.0"
 description = "ECHO Knowledge - local-first personal AI knowledge system"
 authors = ["ECHO Core Team"]
 edition = "2024"
@@ -38,6 +38,8 @@ hex = "0.4"
 uuid = { version = "1", features = ["v4", "serde"] }
 chrono = { version = "0.4", features = ["serde"] }
 pdf-extract = "0.12.1"
+zip = { version = "9", default-features = false, features = ["deflate"] }
+quick-xml = "0.42"
 keyring = { version = "3", features = ["windows-native"] }
 reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
 tauri-plugin-autostart = "2.7.0"

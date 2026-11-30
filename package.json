@@ -2,7 +2,7 @@
   "name": "echo-knowledge",
   "private": true,
   "description": "ECHO Knowledge - local-first personal AI knowledge system",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "type": "module",
   "scripts": {
     "dev": "vite",

@@ -2,6 +2,33 @@
 
 All notable changes to **ECHO Knowledge** are documented in this file.
 
+## [1.4.0] — 2026-11-30
+
+### Native Word (`.docx`) Support
+- **Pure-Rust DOCX Extraction Engine:** Added `commands::docx` using `zip` and `quick-xml` to extract main-body text from `.docx` files—preserving paragraphs, headings (levels 1–6), nested lists, Markdown-formatted tables, line breaks, tabs, Unicode, and XML entities.
+- **Security & Error Handling:** Enforces a 50 MB uncompressed `word/document.xml` limit, detects encrypted/password-protected `.docx` files, and cleanly rejects corrupted or malformed archives without leaving orphaned files or partial database records.
+- **Full Pipeline Reuse:** `.docx` documents flow through the existing SHA-256 duplicate detection, local vault storage, chunking, embeddings, tagging, semantic search, Ask ECHO citations, and cascade deletion.
+- **UI & Picker Integration:** Added `.docx` to the native file picker, `SupportedFileType`, Collections (`Word Document` label and Developer Mode `docx` filter), and My Knowledge empty-state copy.
+- **Known Limitations:** Legacy `.doc` binary files are not supported; headers, footers, comments, footnotes, and endnotes are excluded in this initial release.
+
+### Knowledge Processing Indicator
+- **Persistent My Knowledge Status Bar:** Added a compact, event-driven horizontal blue indicator (`indexing:status_changed` / `tagging:status_changed`) showing an animated Fluent indeterminate bar while indexing or tagging is active (`Processing documents...`), a full-width blue bar with subtle glow when idle (`All documents processed`), and a restrained danger state when permanent failures exist (`Some documents failed to process`).
+
+### Automatic Retry Test Coverage
+- Added unit and isolated SQLite integration tests for `ai::retry` (error classification, exponential backoff + jitter, `Retry-After` handling) and `ai::coordinator` (indexing/tagging retry lifecycles, restart recovery, deleted-document cascade safety, and duplicate-worker concurrency guards).
+
+## [1.4.0] — 2026-11-30
+
+### DOCX Support
+- **Native Word (`.docx`) Import & Extraction:** Added pure-Rust `.docx` ZIP + WordprocessingML (`word/document.xml`) extraction (`zip` + `quick-xml`) supporting paragraphs, heading levels 1–6, bulleted/numbered lists, Markdown-formatted tables, line breaks, tabs, and Unicode/XML entities.
+- **Pipeline & UI Integration:** `.docx` files reuse the existing managed vault, SHA-256 duplicate detection, SQLite storage, chunking, embedding, RAG retrieval, citations, `DocumentPreviewModal`, and `Collections` Developer Mode filters.
+- **Safety & Error Handling:** Enforces a 50 MB uncompressed XML limit and cleanly rejects corrupted, missing-XML, and encrypted/password-protected `.docx` files without leaving orphaned files or partial database records.
+- **Known Limitations:** Main document body only (headers, footers, comments, footnotes, and endnotes are not extracted); legacy `.doc` is not supported.
+
+### Processing Visibility & Reliability
+- **Knowledge Processing Indicator:** Added a persistent horizontal Fluent indicator bar in **My Knowledge** showing `"Processing documents..."` (animated blue bar) while indexing or tagging jobs are active or in retry wait, `"All documents processed"` (subtle blue glow) when idle, and `"Some documents failed to process"` on permanent failure.
+- **Automatic Retry Test Coverage:** Added unit and isolated SQLite integration tests covering error classification, exponential backoff + jitter, indexing/tagging retry lifecycles, restart recovery, deleted-document cascade safety, and duplicate-worker concurrency guards.
+
 ## [1.3.0] — 2026-11-29
 
 ### UI Improvements & Fluent Design

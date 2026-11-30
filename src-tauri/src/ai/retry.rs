@@ -175,3 +175,91 @@ pub struct RetryOverview {
     pub failed_tagging_count: usize,
 }
 
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_classify_error_transient() {
+        for code in [500, 502, 503, 504] {
+            let (cat, retry_after) = classify_error(Some(code), "server error");
+            assert_eq!(cat, ErrorCategory::Transient);
+            assert_eq!(retry_after, None);
+        }
+        for msg in [
+            "request timed out",
+            "connection reset by peer",
+            "database is locked",
+            "temporarily unavailable",
+            "some unknown network glitch",
+        ] {
+            let (cat, _) = classify_error(None, msg);
+            assert_eq!(cat, ErrorCategory::Transient);
+        }
+    }
+
+    #[test]
+    fn test_classify_error_rate_limit_and_retry_after() {
+        let (cat, retry_after) = classify_error(Some(429), "Too many requests, retry after 25s");
+        assert_eq!(cat, ErrorCategory::RateLimit);
+        assert_eq!(retry_after, Some(25));
+
+        let (cat2, _) = classify_error(None, "429 rate limit exceeded");
+        assert_eq!(cat2, ErrorCategory::RateLimit);
+    }
+
+    #[test]
+    fn test_classify_error_quota_exhausted() {
+        let (cat, _) = classify_error(Some(429), "Quota exceeded for this project");
+        assert_eq!(cat, ErrorCategory::QuotaExhausted);
+
+        let (cat2, _) = classify_error(None, "RESOURCE_EXHAUSTED: daily limit reached");
+        assert_eq!(cat2, ErrorCategory::QuotaExhausted);
+    }
+
+    #[test]
+    fn test_classify_error_permanent() {
+        for code in [400, 401, 403, 404] {
+            let (cat, retry_after) = classify_error(Some(code), "bad request");
+            assert_eq!(cat, ErrorCategory::Permanent);
+            assert_eq!(retry_after, None);
+        }
+        for msg in [
+            "Invalid API key provided",
+            "Unauthorized access",
+            "Forbidden resource",
+        ] {
+            let (cat, _) = classify_error(None, msg);
+            assert_eq!(cat, ErrorCategory::Permanent);
+        }
+    }
+
+    #[test]
+    fn test_calculate_next_retry_backoff_and_jitter() {
+        // Transient: 5, 15, 30, 60, 120, 300, 600 (+0..4s jitter)
+        for (attempt, base) in [(1, 5), (2, 15), (3, 30), (4, 60), (5, 120), (6, 300), (7, 600)] {
+            let (ts, sec) = calculate_next_retry(attempt, &ErrorCategory::Transient, None);
+            assert!(sec >= base && sec <= base + 4, "attempt {} got {}s", attempt, sec);
+            assert!(chrono::DateTime::parse_from_rfc3339(&ts).is_ok());
+        }
+
+        // RateLimit: 15, 30, 60, 120, 300 (+0..4s jitter)
+        for (attempt, base) in [(1, 15), (2, 30), (3, 60), (4, 120), (5, 300)] {
+            let (_, sec) = calculate_next_retry(attempt, &ErrorCategory::RateLimit, None);
+            assert!(sec >= base && sec <= base + 4);
+        }
+
+        // QuotaExhausted: 300, 900, 1800 (capped at 1800)
+        let (_, q1) = calculate_next_retry(1, &ErrorCategory::QuotaExhausted, None);
+        assert!(q1 >= 300 && q1 <= 304);
+        let (_, q3) = calculate_next_retry(3, &ErrorCategory::QuotaExhausted, None);
+        assert_eq!(q3, 1800);
+
+        // Retry-After honored and capped at 1800
+        let (_, ra) = calculate_next_retry(1, &ErrorCategory::RateLimit, Some(42));
+        assert!(ra >= 42 && ra <= 44);
+        let (_, ra_cap) = calculate_next_retry(1, &ErrorCategory::RateLimit, Some(5000));
+        assert_eq!(ra_cap, 1800);
+    }
+}
+

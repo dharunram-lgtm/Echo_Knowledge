@@ -27,12 +27,16 @@ export class DocumentService {
         title: "Select Documents to Import into ECHO",
         filters: [
           {
-            name: "Supported Documents (*.pdf, *.md, *.txt)",
-            extensions: ["pdf", "md", "txt"],
+            name: "Supported Documents (*.pdf, *.docx, *.md, *.txt)",
+            extensions: ["pdf", "docx", "md", "txt"],
           },
           {
             name: "PDF Documents (*.pdf)",
             extensions: ["pdf"],
+          },
+          {
+            name: "Word Documents (*.docx)",
+            extensions: ["docx"],
           },
           {
             name: "Markdown Files (*.md)",
