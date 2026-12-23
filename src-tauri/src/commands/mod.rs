@@ -3,6 +3,7 @@ pub mod collections;
 pub mod documents;
 pub mod docx;
 pub mod graph;
+pub mod reader;
 pub mod retry;
 pub mod system;
 pub mod tags;

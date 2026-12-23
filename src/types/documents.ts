@@ -15,6 +15,10 @@ export interface DocumentSummary {
 
 export interface DocumentRecord extends DocumentSummary {
   extracted_text: string;
+  source_url?: string | null;
+  author?: string | null;
+  favicon_url?: string | null;
+  metadata_json?: string | null;
 }
 
 export interface DocumentSearchResult {

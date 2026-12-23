@@ -130,6 +130,10 @@ pub fn run() {
             commands::documents::search_documents,
             commands::documents::delete_document,
             commands::documents::get_storage_stats,
+            commands::reader::read_document_bytes,
+            commands::reader::get_reading_position,
+            commands::reader::save_reading_position,
+            commands::reader::clear_reading_position,
             // Web Clipper commands
             commands::web_clipper::get_clipper_pairing_info,
             commands::web_clipper::reveal_clipper_pairing_token,

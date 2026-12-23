@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import type { AppRoute } from "@/types/navigation";
 import { useDeveloperMode } from "@/hooks/useDeveloperMode";
 import { AppShell } from "@/components/shell/AppShell";
+import { ReaderWorkspace } from "@/components/reader/ReaderWorkspace";
 import { Dashboard } from "@/pages/Dashboard";
 import { MyKnowledge } from "@/pages/MyKnowledge";
 import { AskEcho } from "@/pages/AskEcho";
@@ -19,6 +20,9 @@ export interface RouterContextType {
   navigate: (route: AppRoute, options?: NavigationOptions) => void;
   previewDocumentId: string | null;
   clearPreviewDocumentId: () => void;
+  readerDocumentId: string | null;
+  openReader: (documentId: string) => void;
+  closeReader: () => void;
 }
 
 export const RouterContext = React.createContext<RouterContextType | null>(null);
@@ -35,6 +39,8 @@ export const AppRouter: React.FC = () => {
   const { isDeveloperMode } = useDeveloperMode();
   const [currentRoute, setCurrentRoute] = useState<AppRoute>("dashboard");
   const [previewDocumentId, setPreviewDocumentId] = useState<string | null>(null);
+  const [readerDocumentId, setReaderDocumentId] = useState<string | null>(null);
+  const previousFocusRef = React.useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     if (!isDeveloperMode && currentRoute === "activity") {
@@ -51,6 +57,26 @@ export const AppRouter: React.FC = () => {
 
   const clearPreviewDocumentId = React.useCallback(() => {
     setPreviewDocumentId(null);
+  }, []);
+
+  const openReader = React.useCallback((documentId: string) => {
+    if (!documentId) return;
+    setReaderDocumentId((prev) => {
+      if (prev === documentId) return prev;
+      if (!prev && typeof document !== "undefined" && document.activeElement instanceof HTMLElement) {
+        previousFocusRef.current = document.activeElement;
+      }
+      return documentId;
+    });
+  }, []);
+
+  const closeReader = React.useCallback(() => {
+    setReaderDocumentId(null);
+    const target = previousFocusRef.current;
+    previousFocusRef.current = null;
+    if (target) {
+      requestAnimationFrame(() => target.focus());
+    }
   }, []);
 
   const renderPage = () => {
@@ -81,11 +107,23 @@ export const AppRouter: React.FC = () => {
         navigate,
         previewDocumentId,
         clearPreviewDocumentId,
+        readerDocumentId,
+        openReader,
+        closeReader,
       }}
     >
-      <AppShell currentRoute={currentRoute} onNavigate={navigate}>
-        {renderPage()}
-      </AppShell>
+        <div
+          inert={Boolean(readerDocumentId)}
+          aria-hidden={Boolean(readerDocumentId)}
+          className={readerDocumentId ? "pointer-events-none select-none" : undefined}
+        >
+          <AppShell currentRoute={currentRoute} onNavigate={navigate}>
+            {renderPage()}
+          </AppShell>
+        </div>
+        {readerDocumentId && (
+          <ReaderWorkspace documentId={readerDocumentId} onExit={closeReader} />
+        )}
     </RouterContext.Provider>
   );
 };

@@ -5,6 +5,7 @@ import {
   Search,
   Trash2,
   Eye,
+  BookOpen,
   FileText,
   FileCode,
   FileSpreadsheet,
@@ -43,7 +44,7 @@ import { useRouter } from "@/router";
 import { useDeveloperMode } from "@/hooks/useDeveloperMode";
 
 export const MyKnowledge: React.FC = () => {
-  const { previewDocumentId, clearPreviewDocumentId } = useRouter();
+  const { previewDocumentId, clearPreviewDocumentId, openReader } = useRouter();
   const { isDeveloperMode } = useDeveloperMode();
   const [documents, setDocuments] = useState<DocumentSummary[]>([]);
   const [searchResults, setSearchResults] = useState<DocumentSearchResult[] | null>(null);
@@ -737,11 +738,10 @@ export const MyKnowledge: React.FC = () => {
             )}
           </div>
           <span
-            className={`text-[11px] font-medium shrink-0 ${
-              processingState === "failed"
+            className={`text-[11px] font-medium shrink-0 ${processingState === "failed"
                 ? "text-[var(--status-danger)]"
                 : "text-[var(--text-secondary)]"
-            }`}
+              }`}
           >
             {processingState === "active"
               ? "Processing documents..."
@@ -1063,6 +1063,17 @@ export const MyKnowledge: React.FC = () => {
                     </div>
 
                     <div className="flex items-center gap-2 shrink-0 sm:self-center">
+                      {["pdf", "md", "web", "txt", "docx", "html", "htm"].includes(result.file_type.toLowerCase()) && (
+                        <button
+                          type="button"
+                          onClick={() => openReader(result.id)}
+                          className="fluent-button fluent-button-primary text-xs py-1 px-2.5"
+                          title="Open in immersive reader"
+                        >
+                          <BookOpen className="w-3.5 h-3.5" />
+                          <span>Open in Reader</span>
+                        </button>
+                      )}
                       <button
                         type="button"
                         onClick={() => handlePreview(result.id)}
@@ -1416,6 +1427,18 @@ export const MyKnowledge: React.FC = () => {
                               <Sparkles className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
                             )}
                             <span>{idxStatus?.is_indexed ? "Reindex" : "Index"}</span>
+                          </button>
+                        )}
+
+                        {["pdf", "md", "web", "txt", "docx", "html", "htm"].includes(doc.file_type.toLowerCase()) && (
+                          <button
+                            type="button"
+                            onClick={() => openReader(doc.id)}
+                            className="fluent-button fluent-button-primary text-xs py-1 px-2.5"
+                            title="Open in immersive reader"
+                          >
+                            <BookOpen className="w-3.5 h-3.5" />
+                            <span>Open in Reader</span>
                           </button>
                         )}
 
