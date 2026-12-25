@@ -15,7 +15,7 @@ export const TitleBar: React.FC<TitleBarProps> = ({ title }) => {
   const { isDeveloperMode } = useDeveloperMode();
 
   return (
-        <header className="fluent-glass-shell relative z-30 h-11 shrink-0 flex items-center justify-between px-4 border-b border-[var(--border-subtle)] bg-[var(--bg-titlebar)] select-none">
+        <header className="fluent-acrylic-nav relative z-30 h-11 shrink-0 flex items-center justify-between px-4 bg-[var(--bg-titlebar)] select-none">
           {/* Page Title & Breadcrumb */}
           <div className="flex items-center gap-2 min-w-0">
             <span className="text-xs font-semibold text-[var(--text-primary)] tracking-tight">

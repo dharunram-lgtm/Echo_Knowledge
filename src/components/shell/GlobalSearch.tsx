@@ -222,7 +222,7 @@ export const GlobalSearch: React.FC = () => {
         <div
           role="listbox"
           aria-label="Document search results"
-          className="fluent-glass-flyout absolute left-0 right-0 top-full mt-1.5 z-50 rounded-[var(--radius-lg)] overflow-hidden flex flex-col max-h-96"
+          className="fluent-glass-flyout fluent-animate-flyout absolute left-0 right-0 top-full mt-1.5 z-50 rounded-[var(--radius-lg)] overflow-hidden flex flex-col max-h-96"
         >
           {isSearching && (!results || results.length === 0) ? (
             <div className="p-4 flex items-center justify-center gap-2 text-xs text-[var(--text-secondary)] select-none">

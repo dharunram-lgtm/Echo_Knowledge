@@ -47,7 +47,7 @@ export const Modal: React.FC<ModalProps> = ({
     >
       <div
         className={cn(
-          "fluent-glass-modal w-full rounded-[var(--radius-xl)] overflow-hidden flex flex-col max-h-[88vh]",
+          "fluent-glass-modal fluent-animate-modal w-full rounded-[var(--radius-xl)] overflow-hidden flex flex-col max-h-[88vh]",
           maxWidthClass,
           className
         )}

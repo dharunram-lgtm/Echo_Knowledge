@@ -514,7 +514,7 @@ export const AskEcho: React.FC = () => {
               </div>
 
               {/* Message Input Composer */}
-              <div className="p-4 border-t border-[var(--border-subtle)] bg-[var(--bg-titlebar)]">
+              <div className="fluent-glass-shell p-4 border-t border-[var(--border-subtle)] bg-[var(--bg-titlebar)]">
                 <div className="relative max-w-3xl mx-auto flex items-end gap-2 fluent-card p-2 bg-[var(--bg-card)]">
                   <textarea
                     ref={textareaRef}

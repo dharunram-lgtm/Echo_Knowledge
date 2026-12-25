@@ -27,7 +27,7 @@ export const ReaderStatusBar: React.FC<ReaderStatusBarProps> = ({
 
   return (
     <footer
-      className="h-7 shrink-0 px-4 border-t border-[var(--border-subtle)] bg-[var(--bg-statusbar)] flex items-center justify-between text-[11px] text-[var(--text-tertiary)] select-none"
+      className="h-7 shrink-0 px-4 border-t border-[var(--border-subtle)] bg-[var(--bg-statusbar)] fluent-glass-shell flex items-center justify-between text-[11px] text-[var(--text-tertiary)] select-none"
       aria-label="Reader status bar"
     >
       <div className="flex items-center gap-3">

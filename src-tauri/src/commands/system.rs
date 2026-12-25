@@ -129,6 +129,108 @@ pub async fn enable_autostart(app: AppHandle) -> Result<(), String> {
         .map_err(|e| format!("Failed to enable autostart: {}", e))
 }
 
+#[derive(Debug, Serialize)]
+pub struct WindowsAccentColor {
+    pub hex: String,
+    pub r: u8,
+    pub g: u8,
+    pub b: u8,
+    pub source: String,
+}
+
+#[cfg(target_os = "windows")]
+mod win_accent {
+    use std::ffi::OsStr;
+    use std::os::windows::ffi::OsStrExt;
+    use std::ptr;
+
+    type HKEY = isize;
+    const HKEY_CURRENT_USER: HKEY = -2147483647isize; // 0x80000001u32 as i32 as isize
+    const RRF_RT_REG_DWORD: u32 = 0x0000_0010;
+    const ERROR_SUCCESS: i32 = 0;
+
+    #[link(name = "advapi32")]
+    unsafe extern "system" {
+        fn RegGetValueW(
+            hkey: HKEY,
+            lp_sub_key: *const u16,
+            lp_value: *const u16,
+            dw_flags: u32,
+            pdw_type: *mut u32,
+            pv_data: *mut u8,
+            pcb_data: *mut u32,
+        ) -> i32;
+    }
+
+    fn to_wide_null(s: &str) -> Vec<u16> {
+        OsStr::new(s).encode_wide().chain(std::iter::once(0)).collect()
+    }
+
+    fn read_dwm_dword(value_name: &str) -> Option<u32> {
+        let sub_key = to_wide_null("Software\\Microsoft\\Windows\\DWM");
+        let value = to_wide_null(value_name);
+        let mut data: u32 = 0;
+        let mut data_size: u32 = std::mem::size_of::<u32>() as u32;
+
+        let status = unsafe {
+            RegGetValueW(
+                HKEY_CURRENT_USER,
+                sub_key.as_ptr(),
+                value.as_ptr(),
+                RRF_RT_REG_DWORD,
+                ptr::null_mut(),
+                (&mut data as *mut u32).cast::<u8>(),
+                &mut data_size,
+            )
+        };
+
+        if status == ERROR_SUCCESS && data_size == 4 {
+            Some(data)
+        } else {
+            None
+        }
+    }
+
+    pub fn read_accent_rgb() -> Option<(u8, u8, u8)> {
+        // HKCU\Software\Microsoft\Windows\DWM\AccentColor is stored as 0xAABBGGRR
+        if let Some(abgr) = read_dwm_dword("AccentColor") {
+            let r = (abgr & 0xFF) as u8;
+            let g = ((abgr >> 8) & 0xFF) as u8;
+            let b = ((abgr >> 16) & 0xFF) as u8;
+            return Some((r, g, b));
+        }
+
+        // Secondary fallback: ColorizationColor is stored as 0xAARRGGBB
+        if let Some(argb) = read_dwm_dword("ColorizationColor") {
+            let r = ((argb >> 16) & 0xFF) as u8;
+            let g = ((argb >> 8) & 0xFF) as u8;
+            let b = (argb & 0xFF) as u8;
+            return Some((r, g, b));
+        }
+
+        None
+    }
+}
+
+#[tauri::command]
+pub fn get_windows_accent_color() -> Option<WindowsAccentColor> {
+    #[cfg(target_os = "windows")]
+    {
+        win_accent::read_accent_rgb().map(|(r, g, b)| WindowsAccentColor {
+            hex: format!("#{:02x}{:02x}{:02x}", r, g, b),
+            r,
+            g,
+            b,
+            source: "windows-dwm".to_string(),
+        })
+    }
+
+    #[cfg(not(target_os = "windows"))]
+    {
+        None
+    }
+}
+
 #[tauri::command]
 pub async fn disable_autostart(app: AppHandle) -> Result<(), String> {
     let autostart = app.autolaunch();

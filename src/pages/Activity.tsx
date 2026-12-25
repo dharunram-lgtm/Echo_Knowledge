@@ -42,7 +42,7 @@ export const Activity: React.FC = () => {
       : SESSION_EVENTS.filter((e) => e.category === categoryFilter);
 
   return (
-    <div className="p-6 space-y-6 max-w-6xl mx-auto">
+    <div className="p-6 space-y-6 max-w-6xl mx-auto fluent-animate-fade">
       {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[var(--border-subtle)]">
           <div className="space-y-1">
@@ -58,11 +58,12 @@ export const Activity: React.FC = () => {
           </div>
 
           {/* Category Filters */}
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1.5" role="group" aria-label="Filter events by category">
             {(["all", "runtime", "security"] as EventCategory[]).map((cat) => (
               <button
                 key={cat}
                 type="button"
+                aria-pressed={categoryFilter === cat}
                 onClick={() => setCategoryFilter(cat)}
                 className={`fluent-button text-xs py-1 px-2.5 capitalize ${categoryFilter === cat ? "fluent-button-primary" : ""
                   }`}

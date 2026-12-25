@@ -20,7 +20,7 @@ interface ReaderSidebarProps {
   }) => {
     return (
       <aside
-        className="w-72 shrink-0 border-r border-[var(--border-subtle)] bg-[var(--bg-sidebar)] flex flex-col overflow-y-auto"
+        className="w-72 shrink-0 border-r border-[var(--border-subtle)] bg-[var(--bg-sidebar)] fluent-glass-shell flex flex-col overflow-y-auto"
         aria-label="Document information sidebar"
       >
         <div className="p-4 space-y-5">

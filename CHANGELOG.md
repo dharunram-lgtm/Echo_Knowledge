@@ -2,6 +2,28 @@
 
 All notable changes to **ECHO Knowledge** are documented in this file.
 
+## [1.5.0] — 2026-12-25
+
+### Windows 11 Fluent Design
+- Introduced a unified Fluent Design System (`src/styles/fluent.css`, `src/styles/theme.css`).
+- Added adaptive Windows accent-color integration (`src-tauri/src/commands/system.rs`, `src/services/system/`, `src/hooks/useTheme.tsx`).
+- Improved Light, Dark and System theme consistency.
+- Refined application shell, navigation and shared UI components (`Dropdown`, `EmptyState`, `Skeleton`, `Tabs`, `Toast`, `Tooltip`, `Modal`).
+
+### Visual Improvements
+- Introduced subtle Acrylic-style navigation surfaces (`Sidebar`, `TitleBar`, `ReaderSidebar`, `ReaderToolbar`, `ReaderStatusBar`).
+- Removed unnecessary sidebar separation lines.
+- Improved application surface integration and corner geometry.
+- Refined Dashboard, Collections, Activity, My Knowledge, Ask ECHO, Knowledge Graph and Settings presentation.
+- Improved Immersive Reader interface consistency.
+
+### Accessibility & Fixes
+- Improved keyboard and screen-reader interaction states.
+- Added improved High Contrast compatibility.
+- Improved reduced-motion and reduced-transparency behavior.
+- Improved loading and empty-state presentation.
+- Fixed inconsistent visual styling and metadata separator rendering.
+
 ## [1.4.0] — 2026-11-30
 
 ### Native Word (`.docx`) Support

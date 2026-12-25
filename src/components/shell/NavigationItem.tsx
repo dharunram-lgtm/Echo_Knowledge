@@ -109,7 +109,7 @@ export const NavigationItem: React.FC<NavigationItemProps> = ({
         <div
           id={tooltipId}
           role="tooltip"
-          className="fluent-glass-flyout pointer-events-none fixed z-[100] -translate-y-1/2 whitespace-nowrap rounded-[var(--radius-md)] px-2.5 py-1.5 text-[11px] font-medium text-[var(--text-primary)]"
+          className="fluent-glass-flyout fluent-animate-fade pointer-events-none fixed z-[100] -translate-y-1/2 whitespace-nowrap rounded-[var(--radius-md)] px-2.5 py-1.5 text-[11px] font-medium text-[var(--text-primary)]"
           style={{
             top: tooltipPosition.top,
             left: tooltipPosition.left,

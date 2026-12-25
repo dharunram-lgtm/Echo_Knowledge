@@ -46,7 +46,7 @@ export const AppShell: React.FC<AppShellProps> = ({
           />
 
           {/* Scrollable Page Viewport */}
-            <main className="flex-1 overflow-y-auto overflow-x-hidden bg-transparent">
+            <main className="flex-1 overflow-y-auto overflow-x-hidden rounded-tl-[var(--radius-xl)] bg-transparent">
               {children}
             </main>
 

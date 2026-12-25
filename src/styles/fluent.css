@@ -15,6 +15,18 @@
   -webkit-backdrop-filter: blur(var(--blur-shell)) saturate(140%);
 }
 
+/* Seamless Fluent Acrylic navigation & header material */
+.fluent-acrylic-nav {
+  backdrop-filter: blur(var(--blur-acrylic)) saturate(150%);
+  -webkit-backdrop-filter: blur(var(--blur-acrylic)) saturate(150%);
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .fluent-acrylic-nav {
+    background-color: var(--bg-subtle);
+  }
+}
+
 .fluent-glass-flyout {
   background-color: var(--bg-elevated);
   backdrop-filter: blur(var(--blur-flyout)) saturate(160%);
@@ -308,6 +320,7 @@
 
 @media (prefers-reduced-transparency: reduce) {
   .fluent-glass-shell,
+  .fluent-acrylic-nav,
   .fluent-glass-flyout,
   .fluent-glass-modal {
     backdrop-filter: none !important;
@@ -350,7 +363,112 @@
 .fluent-processing-bar-idle {
   width: 100%;
   background: var(--accent-primary);
-  box-shadow: 0 0 8px rgba(0, 120, 212, 0.45);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--accent-primary) 45%, transparent);
+}
+
+/* Fluent Motion Utilities (GPU-friendly opacity & transform only) */
+@keyframes fluent-flyout-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes fluent-modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes fluent-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes fluent-skeleton-shimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+.fluent-animate-flyout {
+  animation: fluent-flyout-in var(--duration-normal) var(--ease-fluent) both;
+}
+
+.fluent-animate-modal {
+  animation: fluent-modal-in var(--duration-normal) var(--ease-fluent) both;
+}
+
+.fluent-animate-fade {
+  animation: fluent-fade-in var(--duration-fast) var(--ease-fluent) both;
+}
+
+.fluent-skeleton {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--bg-active);
+  border-radius: var(--radius-md);
+}
+
+.fluent-skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--text-primary) 7%, transparent),
+    transparent
+  );
+  animation: fluent-skeleton-shimmer 1.4s ease-in-out infinite;
+}
+
+/* Windows High Contrast / Forced Colors Accessibility */
+@media (forced-colors: active) {
+  .fluent-card,
+  .fluent-glass-flyout,
+  .fluent-glass-modal,
+  .fluent-button,
+  .fluent-input,
+  .fluent-badge {
+    border: 1px solid CanvasText;
+    box-shadow: none;
+    forced-color-adjust: auto;
+  }
+
+  .fluent-button-primary {
+    border-color: Highlight;
+  }
+
+  .fluent-nav-item.active {
+    outline: 1px solid Highlight;
+    outline-offset: -1px;
+  }
+
+  .fluent-nav-item.active::before {
+    background-color: Highlight;
+  }
+
+  .fluent-skeleton::after {
+    animation: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -358,5 +476,10 @@
     width: 100%;
     opacity: 0.75;
     animation: none;
+  }
+
+  .fluent-skeleton::after {
+    animation: none;
+    opacity: 0;
   }
 }

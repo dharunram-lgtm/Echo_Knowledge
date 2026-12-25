@@ -652,7 +652,7 @@ export const MyKnowledge: React.FC = () => {
     switch (idxStatus.status) {
       case "indexed":
         return (
-          <span className="fluent-badge text-[10px] bg-[var(--status-success)]/10 text-[var(--status-success)] border-[var(--status-success)]/30">
+          <span className="fluent-badge fluent-badge-success text-[10px]">
             <Sparkles className="w-2.5 h-2.5 inline mr-1" />
             Indexed ({idxStatus.chunk_count} chunk{idxStatus.chunk_count !== 1 ? "s" : ""})
           </span>
@@ -675,7 +675,7 @@ export const MyKnowledge: React.FC = () => {
         return (
           <div className="inline-flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
             <span
-              className="fluent-badge text-[10px] bg-[var(--status-danger)]/10 text-[var(--status-danger)] border-[var(--status-danger)]/30 cursor-help"
+              className="fluent-badge fluent-badge-danger text-[10px] cursor-help"
               title={idxStatus.error_message || idxStatus.last_error || "Indexing failed"}
             >
               <AlertTriangle className="w-2.5 h-2.5 inline mr-1" />
@@ -718,7 +718,7 @@ export const MyKnowledge: React.FC = () => {
   const unindexedCount = documents.filter((d) => !getDocIndexStatus(d.id)?.is_indexed).length;
 
   return (
-    <div className="p-6 space-y-6 max-w-6xl mx-auto">
+    <div className="p-6 space-y-6 max-w-6xl mx-auto fluent-animate-fade">
       {/* Persistent Knowledge Processing Indicator */}
       {processingState !== "empty" && (
         <div

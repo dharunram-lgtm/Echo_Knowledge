@@ -4,7 +4,7 @@ ECHO Knowledge is a local-first, AI-powered personal knowledge management deskto
 
 Built with **Tauri 2**, **Rust**, **React 19**, **TypeScript**, and **SQLite**, ECHO Knowledge combines native desktop performance and privacy with optional cloud intelligence via Bring Your Own Key (BYOK) support for **Google Gemini** and **Groq**.
 
-> **Latest Release:** [v1.4.0](https://github.com/dharunram-lgtm/Echo_Knowledge/releases/tag/v1.4.0) · Windows 11 / 10 x64 · Tauri 2 + NSIS
+> **Latest Release:** [v1.5.0](https://github.com/dharunram-lgtm/Echo_Knowledge/releases/tag/v1.5.0) · Windows 11 / 10 x64 · Tauri 2 + NSIS
 
 ---
 

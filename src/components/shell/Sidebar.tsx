@@ -101,14 +101,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
     <aside
       id="app-sidebar"
       className={cn(
-        "fluent-glass-shell flex h-full shrink-0 select-none flex-col overflow-hidden border-r border-[var(--border-subtle)] bg-[var(--bg-sidebar)] transition-[width] duration-200 ease-[var(--ease-fluent)]",
+        "fluent-acrylic-nav flex h-full shrink-0 select-none flex-col overflow-hidden bg-[var(--bg-sidebar)] transition-[width] duration-200 ease-[var(--ease-fluent)]",
         isCollapsed ? "w-16" : "w-60",
       )}
     >
       {/* Brand Header */}
       <div
         className={cn(
-          "shrink-0 border-b border-[var(--border-subtle)]",
+          "shrink-0",
           isCollapsed
             ? "flex flex-col items-center gap-1.5 py-2.5"
             : "flex h-11 items-center px-3",

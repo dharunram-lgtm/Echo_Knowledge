@@ -123,6 +123,7 @@ pub fn run() {
             commands::system::is_autostart_enabled,
             commands::system::enable_autostart,
             commands::system::disable_autostart,
+            commands::system::get_windows_accent_color,
             commands::documents::initialize_storage,
             commands::documents::import_documents,
             commands::documents::get_documents,

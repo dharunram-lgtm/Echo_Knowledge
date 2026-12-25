@@ -143,6 +143,7 @@ export const GraphToolbar: React.FC<GraphToolbarProps> = ({
                   <button
                     key={item.type}
                     type="button"
+                    aria-pressed={isSelected}
                     onClick={() => onSelectType(item.type)}
                     className={`fluent-badge text-[10px] py-1 px-2.5 rounded-full cursor-pointer transition-all border ${isSelected
                         ? "bg-[var(--accent-primary)] text-[var(--accent-foreground)] border-[var(--accent-primary)] font-semibold shadow-xs"

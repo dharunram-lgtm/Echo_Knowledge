@@ -32,6 +32,7 @@ import type { RetryOverview } from "@/types/retry";
 import { formatBytes } from "@/utils";
 import { useRouter } from "@/router";
 import { useDeveloperMode } from "@/hooks/useDeveloperMode";
+import { Skeleton, EmptyState } from "@/components/ui";
 
 const PROVIDER_STATUS_COLORS: Record<ProviderConnectionState, string> = {
   loading: "text-[var(--text-secondary)]",
@@ -191,7 +192,7 @@ export const Dashboard: React.FC = () => {
     const isProcessing = (indexing?.currently_processing_documents ?? 0) > 0 || (indexing?.pending_documents ?? 0) > 0;
 
                   return (
-                  <div className="p-6 sm:p-8 space-y-7 max-w-5xl mx-auto">
+                  <div className="p-6 sm:p-8 space-y-7 max-w-5xl mx-auto fluent-animate-fade">
                     {/* Welcome Header */}
                     <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
                       <div className="space-y-1">
@@ -228,7 +229,7 @@ export const Dashboard: React.FC = () => {
                             </div>
                           </div>
                           <div className="text-2xl font-bold text-[var(--text-primary)] tracking-tight">
-                            {isLoading ? "…" : stats.total_documents}
+                            {isLoading ? <Skeleton className="h-7 w-14" /> : stats.total_documents}
                           </div>
                           <div className="text-[11px] text-[var(--text-tertiary)] flex items-center gap-1.5">
                             <span>{formatBytes(stats.total_size_bytes)}</span>
@@ -251,7 +252,7 @@ export const Dashboard: React.FC = () => {
                             </div>
                           </div>
                           <div className="text-2xl font-bold text-[var(--text-primary)] tracking-tight">
-                            {isLoading ? "…" : `${indexing?.indexed_documents ?? 0} / ${stats.total_documents}`}
+                            {isLoading ? <Skeleton className="h-7 w-20" /> : `${indexing?.indexed_documents ?? 0} / ${stats.total_documents}`}
                           </div>
                           <p className="text-[11px] text-[var(--text-tertiary)]">
                             {isProcessing ? "Preparing new documents for Q&A…" : "Documents ready for questions"}
@@ -355,22 +356,20 @@ export const Dashboard: React.FC = () => {
                             </div>
 
                             {recentDocs.length === 0 ? (
-                              <div className="fluent-card p-10 text-center space-y-3">
-                                <FileText className="w-8 h-8 text-[var(--text-tertiary)] mx-auto" />
-                                <div className="space-y-1">
-                                  <p className="text-xs font-medium text-[var(--text-primary)]">Your library is empty</p>
-                                  <p className="text-[11px] text-[var(--text-tertiary)]">
-                                    Import PDF, Markdown, or text files to start building your knowledge base.
-                                  </p>
-                                </div>
-                                <button
-                                  type="button"
-                                  onClick={() => navigate("my-knowledge")}
-                                  className="fluent-button fluent-button-primary text-xs"
-                                >
-                                  Import Documents
-                                </button>
-                              </div>
+                              <EmptyState
+                                icon={<FileText className="w-7 h-7" />}
+                                title="Your library is empty"
+                                description="Import PDF, Markdown, or text files to start building your knowledge base."
+                                action={
+                                  <button
+                                    type="button"
+                                    onClick={() => navigate("my-knowledge")}
+                                    className="fluent-button fluent-button-primary text-xs"
+                                  >
+                                    Import Documents
+                                  </button>
+                                }
+                              />
                             ) : (
                               <div className="fluent-card divide-y divide-[var(--border-subtle)] overflow-hidden">
                                 {recentDocs.map((doc) => (

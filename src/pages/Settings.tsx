@@ -286,7 +286,7 @@ export const Settings: React.FC = () => {
   const discoveredEmbModels = status?.discovered_models?.filter((m) => m.supports_embedding) ?? [];
 
   return (
-    <div className="p-6 space-y-6 max-w-4xl mx-auto">
+    <div className="p-6 space-y-6 max-w-4xl mx-auto fluent-animate-fade">
       {/* Header */}
       <div className="pb-2 border-b border-[var(--border-subtle)]">
         <h1 className="text-xl font-semibold tracking-tight text-[var(--text-primary)]">
@@ -377,6 +377,7 @@ export const Settings: React.FC = () => {
                     <div className={`grid grid-cols-1 gap-3 ${isDeveloperMode ? "sm:grid-cols-2 lg:grid-cols-4" : "sm:grid-cols-2"}`}>
                       <button
                         type="button"
+                        aria-pressed={selectedProvider === "gemini"}
                         onClick={() => void handleSelectProvider("gemini")}
                         className={`fluent-button justify-start p-3 text-xs ${selectedProvider === "gemini" ? "fluent-button-primary" : ""
                           }`}
@@ -392,6 +393,7 @@ export const Settings: React.FC = () => {
 
                       <button
                         type="button"
+                        aria-pressed={selectedProvider === "groq"}
                         onClick={() => void handleSelectProvider("groq")}
                         className={`fluent-button justify-start p-3 text-xs ${selectedProvider === "groq" ? "fluent-button-primary" : ""
                           }`}

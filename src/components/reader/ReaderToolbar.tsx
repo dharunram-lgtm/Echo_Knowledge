@@ -33,7 +33,7 @@ export const ReaderToolbar: React.FC<ReaderToolbarProps> = ({
 }) => {
   return (
     <header
-      className="h-12 shrink-0 flex items-center justify-between gap-3 px-4 border-b border-[var(--border-subtle)] bg-[var(--bg-titlebar)] select-none"
+      className="h-12 shrink-0 flex items-center justify-between gap-3 px-4 border-b border-[var(--border-subtle)] bg-[var(--bg-titlebar)] fluent-glass-shell select-none"
       aria-label="Reader toolbar"
     >
       <div className="flex items-center gap-3 min-w-0">

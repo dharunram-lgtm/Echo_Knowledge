@@ -126,9 +126,9 @@ const CollectionListItem: React.FC<CollectionListItemProps> = ({
 function renderDocIcon(fileType: string) {
   switch (fileType.toLowerCase()) {
     case "pdf":
-      return <FileSpreadsheet className="h-4 w-4 shrink-0 text-rose-500" />;
+      return <FileSpreadsheet className="h-4 w-4 shrink-0 text-[var(--status-danger)]" />;
     case "md":
-      return <FileCode className="h-4 w-4 shrink-0 text-cyan-400" />;
+      return <FileCode className="h-4 w-4 shrink-0 text-[var(--status-info)]" />;
     default:
       return <FileText className="h-4 w-4 shrink-0 text-[var(--accent-primary)]" />;
   }
@@ -201,7 +201,7 @@ const DocumentRow: React.FC<DocumentRowProps> = ({
           {doc.filename}
         </button>
         <p className="mt-0.5 text-[10px] text-[var(--text-secondary)]">
-          {fileTypeLabel(doc.file_type)} Â· {formatBytes(doc.file_size)} Â· Added {new Date(doc.added_at).toLocaleDateString()}
+          {fileTypeLabel(doc.file_type)} · {formatBytes(doc.file_size)} · Added {new Date(doc.added_at).toLocaleDateString()}
         </p>
       </div>
 
@@ -529,7 +529,7 @@ const AddDocumentsPicker: React.FC<AddDocumentsPickerProps> = ({
                       <span className="min-w-0 flex-1">
                         <span className="block truncate font-medium text-[var(--text-primary)]">{doc.filename}</span>
                         <span className="block text-[10px] text-[var(--text-secondary)]">
-                          {fileTypeLabel(doc.file_type)} Â· {formatBytes(doc.file_size)}
+                          {fileTypeLabel(doc.file_type)} · {formatBytes(doc.file_size)}
                         </span>
                       </span>
                     </button>
