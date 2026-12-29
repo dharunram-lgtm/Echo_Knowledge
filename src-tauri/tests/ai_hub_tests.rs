@@ -620,3 +620,67 @@ fn test_utf8_multibyte_split_across_tcp_chunks_and_empty_request_id() {
     .unwrap_err();
     assert_eq!(err.kind, HubErrorKind::Unsupported);
 }
+
+#[test]
+fn test_duplicate_active_request_id_rejected_without_overwriting() {
+    let (ep, handle) = spawn_mock_http_server(
+        "200 OK",
+        "application/x-ndjson",
+        vec![
+            "{\"message\":{\"content\":\"first\"},\"done\":false}\n".to_string(),
+            "{\"message\":{\"content\":\"\"},\"done\":true}\n".to_string(),
+        ],
+        80,
+    );
+
+    let hub = AiHub::new();
+    let hub_dup = hub.clone();
+    let ep_dup = ep.clone();
+    let dup_result = Arc::new(std::sync::Mutex::new(None));
+    let dup_result_cb = Arc::clone(&dup_result);
+    let tried_dup = Arc::new(AtomicBool::new(false));
+    let tried_dup_cb = Arc::clone(&tried_dup);
+
+    let req1 = HubChatRequest {
+        request_id: "dup-id-1".to_string(),
+        ..sample_request("ollama", "llama3.2:latest")
+    };
+
+    let resp = tauri::async_runtime::block_on(hub.chat_stream(
+        HubProviderId::Ollama,
+        &ep,
+        None,
+        &req1,
+        10,
+        move |ev| {
+            if ev.event_type == HubStreamEventType::Delta && !tried_dup_cb.swap(true, Ordering::SeqCst) {
+                let req2 = HubChatRequest {
+                    request_id: "dup-id-1".to_string(),
+                    ..sample_request("ollama", "llama3.2:latest")
+                };
+                let hub_t = hub_dup.clone();
+                let ep_t = ep_dup.clone();
+                let res = std::thread::spawn(move || {
+                    tauri::async_runtime::block_on(hub_t.chat(
+                        HubProviderId::Ollama,
+                        &ep_t,
+                        None,
+                        &req2,
+                        10,
+                    ))
+                })
+                .join()
+                .unwrap();
+                *dup_result_cb.lock().unwrap() = Some(res.unwrap_err().kind);
+            }
+        },
+    ))
+    .unwrap();
+    handle.join().unwrap();
+
+    assert_eq!(resp.content, "first");
+    assert_eq!(
+        *dup_result.lock().unwrap(),
+        Some(HubErrorKind::Unsupported)
+    );
+}

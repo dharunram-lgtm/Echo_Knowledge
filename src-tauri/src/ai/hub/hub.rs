@@ -29,16 +29,33 @@ impl RequestGuard {
     fn register(
         registry: &Arc<Mutex<HashMap<String, Arc<AtomicBool>>>>,
         request_id: &str,
-    ) -> Self {
+        provider: HubProviderId,
+    ) -> Result<Self, HubError> {
         let token = Arc::new(AtomicBool::new(false));
-        if let Ok(mut map) = registry.lock() {
-            map.insert(request_id.to_string(), Arc::clone(&token));
+        let mut map = registry.lock().map_err(|_| {
+            HubError::new(
+                HubErrorKind::ProviderError,
+                "Failed to acquire request cancellation registry lock.",
+            )
+            .with_provider(provider.as_str())
+        })?;
+        if map.contains_key(request_id) {
+            return Err(HubError::new(
+                HubErrorKind::Unsupported,
+                format!(
+                    "A request with ID '{}' is already active. Use a unique request ID.",
+                    request_id
+                ),
+            )
+            .with_provider(provider.as_str()));
         }
-        Self {
+        map.insert(request_id.to_string(), Arc::clone(&token));
+        drop(map);
+        Ok(Self {
             registry: Arc::clone(registry),
             request_id: request_id.to_string(),
             token,
-        }
+        })
     }
 
     fn is_cancelled(&self) -> bool {
@@ -298,7 +315,7 @@ impl AiHub {
             ..req.clone()
         };
 
-        let guard = RequestGuard::register(&self.active_requests, &req.request_id);
+        let guard = RequestGuard::register(&self.active_requests, &req.request_id, provider)?;
         let (url, body) = build_chat_request(def.protocol, &endpoint, &normalized_req, false);
 
         let mut http_req = self.client.post(&url).timeout(timeout).json(&body);
@@ -392,7 +409,7 @@ impl AiHub {
             ..req.clone()
         };
 
-        let guard = RequestGuard::register(&self.active_requests, &req.request_id);
+        let guard = RequestGuard::register(&self.active_requests, &req.request_id, provider)?;
         let (url, body) = build_chat_request(def.protocol, &endpoint, &normalized_req, true);
 
         let mut http_req = self.client.post(&url).timeout(timeout).json(&body);
