@@ -282,6 +282,14 @@ impl AiHub {
             .with_provider(provider.as_str()));
         }
 
+        if req.request_id.trim().is_empty() {
+            return Err(HubError::new(
+                HubErrorKind::Unsupported,
+                "Request ID cannot be empty.",
+            )
+            .with_provider(provider.as_str()));
+        }
+
         let key = require_api_key(provider, api_key)?;
         let normalized_req = HubChatRequest {
             temperature: validated_temp,
@@ -368,6 +376,14 @@ impl AiHub {
             .with_provider(provider.as_str()));
         }
 
+        if req.request_id.trim().is_empty() {
+            return Err(HubError::new(
+                HubErrorKind::Unsupported,
+                "Request ID cannot be empty.",
+            )
+            .with_provider(provider.as_str()));
+        }
+
         let key = require_api_key(provider, api_key)?;
         let normalized_req = HubChatRequest {
             temperature: validated_temp,
@@ -401,7 +417,7 @@ impl AiHub {
             return Err(err);
         }
 
-        let mut buffer = String::new();
+        let mut buffer: Vec<u8> = Vec::new();
         let mut full_content = String::new();
         let mut aggregated_usage: Option<HubTokenUsage> = None;
         let mut finish_reason: Option<String> = None;
@@ -431,13 +447,15 @@ impl AiHub {
                 }
             };
 
-            let text = String::from_utf8_lossy(&chunk);
-            buffer.push_str(&text);
+            buffer.extend_from_slice(&chunk);
 
-            // Process complete lines from buffer
-            while let Some(newline_pos) = buffer.find('\n') {
-                let raw_line = buffer[..newline_pos].trim_end_matches('\r').to_string();
-                buffer.drain(..=newline_pos);
+            // Process complete newline-delimited lines from raw bytes to avoid
+            // corrupting multi-byte UTF-8 characters split across TCP chunks.
+            while let Some(newline_pos) = buffer.iter().position(|&b| b == b'\n') {
+                let line_bytes: Vec<u8> = buffer.drain(..=newline_pos).collect();
+                let raw_line = String::from_utf8_lossy(&line_bytes)
+                    .trim_end_matches(&['\r', '\n'][..])
+                    .to_string();
 
                 let parsed = parse_stream_line(def.protocol, provider, &raw_line);
                 if handle_stream_result(
@@ -465,7 +483,7 @@ impl AiHub {
         }
 
         // Flush any remaining partial line at EOF
-        let tail = buffer.trim().to_string();
+        let tail = String::from_utf8_lossy(&buffer).trim().to_string();
         if !tail.is_empty() && !saw_done {
             let parsed = parse_stream_line(def.protocol, provider, &tail);
             let _ = handle_stream_result(

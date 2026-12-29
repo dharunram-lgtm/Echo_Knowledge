@@ -228,6 +228,9 @@ pub fn ai_hub_save_provider_key(
         load_hub_settings(&conn)?
     };
     let _ = app.emit("ai-hub:settings_changed", ());
+    if matches!(provider_id, HubProviderId::Gemini | HubProviderId::Groq) {
+        let _ = app.emit("ai:provider_changed", ());
+    }
     Ok(settings)
 }
 
@@ -245,6 +248,9 @@ pub fn ai_hub_remove_provider_key(
         load_hub_settings(&conn)?
     };
     let _ = app.emit("ai-hub:settings_changed", ());
+    if matches!(provider_id, HubProviderId::Gemini | HubProviderId::Groq) {
+        let _ = app.emit("ai:provider_changed", ());
+    }
     Ok(settings)
 }
 

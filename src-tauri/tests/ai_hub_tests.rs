@@ -567,3 +567,56 @@ fn test_windows_credential_manager_lifecycle() {
     assert_eq!(get_api_key(&target).expect("confirm get None"), None);
     assert!(!delete_api_key(&target).expect("second delete returns false"));
 }
+
+#[test]
+fn test_utf8_multibyte_split_across_tcp_chunks_and_empty_request_id() {
+    let listener = TcpListener::bind("127.0.0.1:0").expect("bind utf8 mock server");
+    let addr = listener.local_addr().expect("local addr");
+    let handle = thread::spawn(move || {
+        if let Ok((mut stream, _)) = listener.accept() {
+            let mut req_buf = [0u8; 4096];
+            let _ = stream.read(&mut req_buf);
+            let full = "{\"message\":{\"content\":\"Hi 🚀 café\"},\"done\":true}\n";
+            let bytes = full.as_bytes();
+            let emoji_pos = full.find('🚀').unwrap() + 2; // Split right in the middle of the 4-byte emoji
+            let header = "HTTP/1.1 200 OK\r\nContent-Type: application/x-ndjson\r\nConnection: close\r\n\r\n";
+            let _ = stream.write_all(header.as_bytes());
+            let _ = stream.write_all(&bytes[..emoji_pos]);
+            let _ = stream.flush();
+            thread::sleep(Duration::from_millis(15));
+            let _ = stream.write_all(&bytes[emoji_pos..]);
+            let _ = stream.flush();
+        }
+    });
+
+    let hub = AiHub::new();
+    let ep = format!("http://127.0.0.1:{}", addr.port());
+    let req = sample_request("ollama", "llama3.2:latest");
+    let resp = tauri::async_runtime::block_on(hub.chat_stream(
+        HubProviderId::Ollama,
+        &ep,
+        None,
+        &req,
+        10,
+        |_| {},
+    ))
+    .unwrap();
+    handle.join().unwrap();
+    assert_eq!(resp.content, "Hi 🚀 café");
+
+    // Empty request_id must be rejected cleanly to prevent cancellation-map collisions
+    let bad_req = HubChatRequest {
+        request_id: "   ".to_string(),
+        ..sample_request("ollama", "llama3.2:latest")
+    };
+    let err = tauri::async_runtime::block_on(hub.chat_stream(
+        HubProviderId::Ollama,
+        &ep,
+        None,
+        &bad_req,
+        10,
+        |_| {},
+    ))
+    .unwrap_err();
+    assert_eq!(err.kind, HubErrorKind::Unsupported);
+}

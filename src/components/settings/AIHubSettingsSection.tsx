@@ -69,6 +69,28 @@ export const AIHubSettingsSection: React.FC = () => {
 
   useEffect(() => {
     void loadSettings();
+    let active = true;
+    let unlisten: (() => void) | null = null;
+    import("@tauri-apps/api/event")
+      .then(({ listen }) =>
+        listen("ai:provider_changed", () => {
+          if (active) void loadSettings();
+        })
+      )
+      .then((fn) => {
+        if (active) {
+          unlisten = fn;
+        } else {
+          fn();
+        }
+      })
+      .catch(() => {
+        // Ignore outside Tauri runtime
+      });
+    return () => {
+      active = false;
+      if (unlisten) unlisten();
+    };
   }, []);
 
   const activeProvider: HubProviderView | null = useMemo(
