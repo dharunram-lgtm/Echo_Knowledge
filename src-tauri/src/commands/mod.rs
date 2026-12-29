@@ -1,4 +1,5 @@
 pub mod ai;
+pub mod ai_hub;
 pub mod collections;
 pub mod documents;
 pub mod docx;

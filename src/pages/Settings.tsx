@@ -32,6 +32,7 @@ import type {
 } from "@/types/ai";
 
 import { WebClipperSettingsSection } from "@/components/settings/WebClipperSettingsSection";
+import { AIHubSettingsSection } from "@/components/settings/AIHubSettingsSection";
 
 export const Settings: React.FC = () => {
   const { theme, setTheme } = useTheme();
@@ -740,6 +741,9 @@ export const Settings: React.FC = () => {
                             </div>
                           )}
                         </div>
+
+                        {/* Unified AI Hub (Optional Local & Cloud Providers) */}
+                        <AIHubSettingsSection />
 
                         {/* Web Clipper Integration Section */}
                         <WebClipperSettingsSection />
