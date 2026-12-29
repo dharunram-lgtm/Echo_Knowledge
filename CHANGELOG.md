@@ -2,6 +2,17 @@
 
 All notable changes to **ECHO Knowledge** are documented in this file.
 
+## [1.5.1] — 2026-12-29
+
+### ECHO Knowledge v1.5.1 — Multi-AI Integration
+- **Unified AI Hub (`src-tauri/src/ai/hub/`):** Added optional multi-provider AI integration alongside existing RAG, embeddings, and tagging infrastructure.
+- **Local Provider:** Added native Ollama support (`http://127.0.0.1:11434`) with `/api/tags` model discovery and `/api/chat` NDJSON streaming/non-streaming generation; no auto-start, auto-install, or automatic model downloads.
+- **Cloud Providers (8):** Added OpenAI, Google Gemini, Anthropic Claude, DeepSeek, Groq, OpenRouter, xAI, and Mistral AI via a shared OpenAI-compatible adapter plus native Anthropic and Gemini adapters.
+- **Secure Credential Management:** Stores API keys strictly in Windows Credential Manager (`keyring` crate) with a provider allowlist, masked UI previews, secret redaction in errors/diagnostics, and UI synchronization between legacy Gemini/Groq settings and the AI Hub.
+- **Streaming, Cancellation & Hardening:** Byte-buffered UTF-8-safe streaming across fragmented TCP chunks, per-request cancellation registry rejecting empty and duplicate active `request_id` values, bounded request timeouts (including body-read timeout normalization), and HTTPS enforcement for cloud endpoints.
+- **Privacy & Schema:** AI Hub defaults to disabled (`ai_hub_enabled = 'false'`) with zero startup network calls and no silent fallback between local and cloud providers. Migrated SQLite schema to v13 (`ai_provider_configs` non-secret table).
+- **Fluent Settings UI:** Added `AIHubSettingsSection` and an expandable `AIHubPlayground` streaming test console inside Settings following existing Fluent Windows 11 design tokens.
+
 ## [1.5.0] — 2026-12-25
 
 ### Windows 11 Fluent Design
