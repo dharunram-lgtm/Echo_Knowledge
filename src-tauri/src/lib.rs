@@ -34,6 +34,7 @@ pub fn run() {
 
             app.manage(storage);
             app.manage(commands::ai::AIState::new());
+            app.manage(commands::ai_hub::AiHubState::new());
             let coordinator = ai::IndexingCoordinator::new();
             app.manage(coordinator);
             app.manage(commands::web_clipper::ClipperServerController::new());
@@ -175,6 +176,19 @@ pub fn run() {
             commands::ai::get_conversation_messages,
             commands::ai::delete_conversation,
             commands::ai::clear_conversation,
+            // Unified AI Hub commands
+            commands::ai_hub::ai_hub_get_settings,
+            commands::ai_hub::ai_hub_set_enabled,
+            commands::ai_hub::ai_hub_set_default_provider,
+            commands::ai_hub::ai_hub_update_provider_config,
+            commands::ai_hub::ai_hub_save_provider_key,
+            commands::ai_hub::ai_hub_remove_provider_key,
+            commands::ai_hub::ai_hub_reset_provider,
+            commands::ai_hub::ai_hub_discover_models,
+            commands::ai_hub::ai_hub_test_connection,
+            commands::ai_hub::ai_hub_chat,
+            commands::ai_hub::ai_hub_chat_stream,
+            commands::ai_hub::ai_hub_cancel_request,
             // Phase 3.3 Intelligent Knowledge Tagging & Concepts
             commands::tags::get_document_tags,
             commands::tags::get_all_tags,

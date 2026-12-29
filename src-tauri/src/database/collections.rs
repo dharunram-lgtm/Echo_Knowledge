@@ -443,7 +443,10 @@ mod tests {
     fn test_fresh_database_migrates_to_v9_and_is_idempotent() {
         let conn = setup_db();
 
-        assert_eq!(schema_version(&conn), 12);
+        assert_eq!(
+            schema_version(&conn),
+            crate::database::migrations::CURRENT_SCHEMA_VERSION
+        );
         assert!(table_exists(&conn, "collections"));
         assert!(table_exists(&conn, "collection_documents"));
 
@@ -452,7 +455,10 @@ mod tests {
 
         run_migrations(&conn).unwrap();
 
-        assert_eq!(schema_version(&conn), 12);
+        assert_eq!(
+            schema_version(&conn),
+            crate::database::migrations::CURRENT_SCHEMA_VERSION
+        );
         assert_eq!(list_collections(&conn).unwrap().len(), 1);
         assert_eq!(
             get_collection(&conn, &collection.id)
@@ -477,7 +483,10 @@ mod tests {
 
         run_migrations(&conn).unwrap();
 
-        assert_eq!(schema_version(&conn), 12);
+        assert_eq!(
+            schema_version(&conn),
+            crate::database::migrations::CURRENT_SCHEMA_VERSION
+        );
         assert!(table_exists(&conn, "collections"));
         assert!(table_exists(&conn, "collection_documents"));
 

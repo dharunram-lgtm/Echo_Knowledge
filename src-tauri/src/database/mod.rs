@@ -1,3 +1,4 @@
+pub mod ai_providers;
 pub mod chunks;
 pub mod collections;
 pub mod connection;
@@ -11,6 +12,7 @@ pub mod relationships;
 pub mod settings;
 pub mod tags;
 
+pub use ai_providers::*;
 pub use chunks::*;
 pub use collections::*;
 pub use connection::AppStorage;

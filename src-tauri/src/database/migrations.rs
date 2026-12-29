@@ -1,5 +1,8 @@
 use rusqlite::{Connection, Result};
 
+/// Centralized current SQLite schema version (`PRAGMA user_version`).
+pub const CURRENT_SCHEMA_VERSION: i32 = 13;
+
 pub fn run_migrations(conn: &Connection) -> Result<(), String> {
     let current_version: i32 = conn
         .query_row("PRAGMA user_version;", [], |row| row.get(0))
@@ -51,6 +54,10 @@ pub fn run_migrations(conn: &Connection) -> Result<(), String> {
 
     if current_version < 12 {
         apply_v12_migration(conn).map_err(|e| format!("Failed to apply migration v12: {}", e))?;
+    }
+
+    if current_version < 13 {
+        apply_v13_migration(conn).map_err(|e| format!("Failed to apply migration v13: {}", e))?;
     }
 
     Ok(())
@@ -641,6 +648,52 @@ fn apply_v12_migration(conn: &Connection) -> Result<()> {
     }
 
     tx.execute("PRAGMA user_version = 12;", [])?;
+    tx.commit()?;
+    Ok(())
+}
+
+fn apply_v13_migration(conn: &Connection) -> Result<()> {
+    let tx = conn.unchecked_transaction()?;
+
+    tx.execute_batch(
+        "
+        -- Unified AI Hub non-secret provider configuration.
+        -- API keys are NEVER stored in SQLite; they live in Windows Credential Manager.
+        CREATE TABLE IF NOT EXISTS ai_provider_configs (
+            provider_id TEXT PRIMARY KEY NOT NULL,
+            enabled INTEGER NOT NULL DEFAULT 0,
+            base_endpoint TEXT NOT NULL,
+            selected_model TEXT NOT NULL DEFAULT '',
+            timeout_seconds INTEGER NOT NULL DEFAULT 60,
+            preferences_json TEXT NOT NULL DEFAULT '{}',
+            updated_at TEXT NOT NULL
+        );
+
+        -- AI Hub master settings default to disabled (privacy-first, no background network calls).
+        INSERT OR IGNORE INTO app_settings (key, value, updated_at)
+        VALUES
+            ('ai_hub_enabled', 'false', datetime('now')),
+            ('ai_hub_default_provider', '', datetime('now')),
+            ('ai_hub_default_timeout_seconds', '60', datetime('now'));
+
+        -- Seed default non-secret rows for all nine supported providers.
+        INSERT OR IGNORE INTO ai_provider_configs
+            (provider_id, enabled, base_endpoint, selected_model, timeout_seconds, preferences_json, updated_at)
+        VALUES
+            ('ollama', 0, 'http://127.0.0.1:11434', '', 60, '{}', datetime('now')),
+            ('openai', 0, 'https://api.openai.com/v1', '', 60, '{}', datetime('now')),
+            ('gemini', 0, 'https://generativelanguage.googleapis.com', '', 60, '{}', datetime('now')),
+            ('anthropic', 0, 'https://api.anthropic.com', '', 60, '{}', datetime('now')),
+            ('deepseek', 0, 'https://api.deepseek.com', '', 60, '{}', datetime('now')),
+            ('groq', 0, 'https://api.groq.com/openai/v1', '', 60, '{}', datetime('now')),
+            ('openrouter', 0, 'https://openrouter.ai/api/v1', '', 60, '{}', datetime('now')),
+            ('xai', 0, 'https://api.x.ai/v1', '', 60, '{}', datetime('now')),
+            ('mistral', 0, 'https://api.mistral.ai/v1', '', 60, '{}', datetime('now'));
+
+        PRAGMA user_version = 13;
+        ",
+    )?;
+
     tx.commit()?;
     Ok(())
 }

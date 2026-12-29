@@ -3,6 +3,7 @@ pub mod coordinator;
 pub mod gemini;
 pub mod graph;
 pub mod groq;
+pub mod hub;
 pub mod indexing;
 pub mod provider;
 pub mod rag;
